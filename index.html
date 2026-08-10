@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>ExcaliRecorder Pro V4 - Performance & Gestures</title>
+  <title>ExcaliRecorder Pro V5 - Mobile Optimized & Smooth Cam</title>
   
   <script src="https://cdn.jsdelivr.net/npm/roughjs@4.5.2/bundled/rough.js"></script>
   <script src="https://unpkg.com/lucide@latest"></script>
@@ -184,7 +184,6 @@
     <button class="tool-btn" data-tool="pan" title="Pan Canvas"><i data-lucide="hand"></i></button>
     <div class="divider"></div>
     <button class="tool-btn" id="btnUndo" title="Undo"><i data-lucide="undo"></i></button>
-    <!-- Explicit Snapshot / Camera Tool -->
     <button class="tool-btn" id="btnExportImg" title="Take Snapshot"><i data-lucide="camera"></i></button> 
     <button class="tool-btn" id="btnClear" title="Clear All"><i data-lucide="trash-2"></i></button>
   </div>
@@ -263,7 +262,7 @@
     </div>
     <div>
       <div class="toggle-row">
-        <span>Auto-Zoom</span>
+        <span>Smooth Auto-Zoom</span>
         <label class="switch"><input type="checkbox" id="chkAutoZoom" checked><span class="slider"></span></label>
       </div>
     </div>
@@ -297,7 +296,7 @@
     // Canvas Setup
     const container = document.getElementById('canvas-container');
     const canvas = document.getElementById('paintCanvas');
-    const ctx = canvas.getContext('2d', { alpha: false, desynchronized: true }); // Optimized context
+    const ctx = canvas.getContext('2d', { alpha: false, desynchronized: true });
     const recCanvas = document.getElementById('recordCanvas');
     const recCtx = recCanvas.getContext('2d');
     let rc = rough.canvas(canvas);
@@ -309,7 +308,7 @@
       if (needsRedraw) { redrawMainCanvas(); needsRedraw = false; }
       requestAnimationFrame(animationLoop);
     }
-    requestAnimationFrame(animationLoop); // Starts the optimized draw loop
+    requestAnimationFrame(animationLoop); 
 
     function resizeCanvas() { canvas.width = window.innerWidth; canvas.height = window.innerHeight; needsRedraw = true; }
     window.addEventListener('resize', resizeCanvas);
@@ -322,13 +321,7 @@
     let scrollX = 0, scrollY = 0;
     let currentElement = null;
     let focusTarget = { x: 0, y: 0, zoom: 1 }, recCamera = { x: 0, y: 0, zoom: 1 };
-
-    // Multi-Touch & Gesture State
-    let activeTouches = new Map();
-    let isPanning = false;
-    let lastPanPoint = { x: 0, y: 0 };
-
-    // Recording State
+    let activeTouches = new Map(), isPanning = false, lastPanPoint = { x: 0, y: 0 };
     let isRecording = false, mediaRecorder = null, recordedChunks = [];
     let idleTimer = null, renderAnimFrame = null, audioStream = null;
 
@@ -355,11 +348,9 @@
       
       if (brightness > 155) {
         document.body.classList.add('light-theme');
-        // Auto switch default stroke to black if it was white
         if(strokeColor === '#ffffff' || strokeColor === '') { strokeColor = '#000000'; selectStrokeSwatch('#000000'); }
       } else {
         document.body.classList.remove('light-theme');
-        // Auto switch default stroke to white if it was black
         if(strokeColor === '#000000') { strokeColor = '#ffffff'; selectStrokeSwatch('#ffffff'); }
       }
       
@@ -382,7 +373,6 @@
     document.getElementById('btnClear').addEventListener('click', () => { undoStack.push(JSON.stringify(elements)); elements = []; needsRedraw = true; closePanelsOnMobile(); });
     document.getElementById('btnUndo').addEventListener('click', () => { if (undoStack.length > 0) { elements = JSON.parse(undoStack.pop()); needsRedraw = true; } });
 
-    // Snapshot Feature
     document.getElementById('btnExportImg').addEventListener('click', () => {
       const snapCanvas = document.createElement('canvas');
       snapCanvas.width = canvas.width; snapCanvas.height = canvas.height;
@@ -400,25 +390,20 @@
       link.click();
     });
 
-    // Pointer Events (Optimized with RAF & Touch tracking)
+    // Pointer Events 
     canvas.addEventListener('pointerdown', (e) => {
       closePanelsOnMobile();
       activeTouches.set(e.pointerId, { x: e.clientX, y: e.clientY });
 
-      // Handle Multi-Touch Panning (Two Fingers)
       if (activeTouches.size === 2 || currentTool === 'pan') {
         isDrawing = false; isPanning = true; currentElement = null; canvas.style.cursor = 'grabbing';
-        
         let pts = Array.from(activeTouches.values());
-        if(pts.length === 2) {
-          lastPanPoint = { x: (pts[0].x + pts[1].x)/2, y: (pts[0].y + pts[1].y)/2 };
-        } else {
-          lastPanPoint = { x: e.clientX, y: e.clientY };
-        }
+        if(pts.length === 2) lastPanPoint = { x: (pts[0].x + pts[1].x)/2, y: (pts[0].y + pts[1].y)/2 };
+        else lastPanPoint = { x: e.clientX, y: e.clientY };
         return;
       }
 
-      if (activeTouches.size > 1) return; // Ignore 3+ fingers entirely
+      if (activeTouches.size > 1) return; 
 
       isDrawing = true; undoStack.push(JSON.stringify(elements)); notifyDrawingStarted();
       const worldX = e.clientX - scrollX, worldY = e.clientY - scrollY;
@@ -439,17 +424,11 @@
       if (!activeTouches.has(e.pointerId)) return;
       activeTouches.set(e.pointerId, { x: e.clientX, y: e.clientY });
 
-      // Multi-Touch Panning logic
       if (isPanning) {
         let pts = Array.from(activeTouches.values());
         let currentMid = pts.length >= 2 ? { x: (pts[0].x + pts[1].x)/2, y: (pts[0].y + pts[1].y)/2 } : { x: e.clientX, y: e.clientY };
-        
-        scrollX += (currentMid.x - lastPanPoint.x);
-        scrollY += (currentMid.y - lastPanPoint.y);
-        lastPanPoint = currentMid;
-        
-        container.style.backgroundPosition = `${scrollX}px ${scrollY}px`;
-        needsRedraw = true;
+        scrollX += (currentMid.x - lastPanPoint.x); scrollY += (currentMid.y - lastPanPoint.y);
+        lastPanPoint = currentMid; container.style.backgroundPosition = `${scrollX}px ${scrollY}px`; needsRedraw = true;
         return;
       }
 
@@ -461,7 +440,7 @@
       else if (currentTool === 'eraser') eraseAt(worldX, worldY);
       else { currentElement.x2 = worldX; currentElement.y2 = worldY; }
       
-      needsRedraw = true; // Offloads render to animationLoop
+      needsRedraw = true; 
     });
 
     canvas.addEventListener('pointerup', handlePointerEnd);
@@ -473,33 +452,25 @@
       activeTouches.delete(e.pointerId);
 
       if (activeTouches.size === 0) {
-        if (isPanning) {
-          isPanning = false; canvas.style.cursor = currentTool === 'pan' ? 'grab' : 'crosshair';
-        } else if (isDrawing) {
+        if (isPanning) { isPanning = false; canvas.style.cursor = currentTool === 'pan' ? 'grab' : 'crosshair'; } 
+        else if (isDrawing) {
           isDrawing = false;
           if (currentElement && currentTool !== 'eraser') { elements.push(currentElement); currentElement = null; }
           notifyDrawingEnded();
         }
         needsRedraw = true;
       } else if (activeTouches.size === 1) {
-        // Switch from 2 fingers back to 1. Stop panning, but don't resume drawing to prevent glitches.
-        isPanning = false; isDrawing = false; currentElement = null;
-        canvas.style.cursor = currentTool === 'pan' ? 'grab' : 'crosshair';
+        isPanning = false; isDrawing = false; currentElement = null; canvas.style.cursor = currentTool === 'pan' ? 'grab' : 'crosshair';
       }
     }
 
     function updateFocusTarget(wx, wy) { focusTarget.x = wx; focusTarget.y = wy; focusTarget.zoom = 1.6; }
 
     function eraseAt(x, y) {
-      const threshold = 35; // Increased threshold for easier erasing on rough styles
+      const threshold = 35; 
       elements = elements.filter(el => {
         if (el.type === 'pen' || el.type === 'highlighter') return !el.points.some(p => Math.hypot(p.x - x, p.y - y) < threshold);
-        if (el.type === 'rectangle' || el.type === 'circle') {
-          // Generous bounding box check
-          const minX = Math.min(el.x1, el.x2) - threshold, maxX = Math.max(el.x1, el.x2) + threshold;
-          const minY = Math.min(el.y1, el.y2) - threshold, maxY = Math.max(el.y1, el.y2) + threshold;
-          return !(x >= minX && x <= maxX && y >= minY && y <= maxY);
-        }
+        if (el.type === 'rectangle' || el.type === 'circle') return !(x >= Math.min(el.x1, el.x2) - threshold && x <= Math.max(el.x1, el.x2) + threshold && y >= Math.min(el.y1, el.y2) - threshold && y <= Math.max(el.y1, el.y2) + threshold);
         if (el.type === 'line' || el.type === 'arrow') return !isPointNearLine(x, y, el.x1, el.y1, el.x2, el.y2, threshold);
         if (el.type === 'text') return Math.hypot(el.x - x, el.y - y) > 40;
         return true;
@@ -539,7 +510,7 @@
 
     function redrawMainCanvas() {
       ctx.fillStyle = bgColor;
-      ctx.fillRect(0, 0, canvas.width, canvas.height); // Opaque background prevents visual trails
+      ctx.fillRect(0, 0, canvas.width, canvas.height); 
       ctx.save(); ctx.translate(scrollX, scrollY);
       elements.filter(el => el.type === 'highlighter').forEach(el => drawElementOnCtx(rc, ctx, el));
       elements.filter(el => el.type !== 'highlighter').forEach(el => drawElementOnCtx(rc, ctx, el));
@@ -579,7 +550,8 @@
       recCamera = { x: (canvas.width/2) - scrollX, y: (canvas.height/2) - scrollY, zoom: 1 };
       focusTarget = { ...recCamera };
 
-      const canvasStream = recCanvas.captureStream(60);
+      // Reduced to 30 FPS to stop mobile devices from hanging/lagging
+      const canvasStream = recCanvas.captureStream(30); 
       let finalTracks = [...canvasStream.getTracks()];
 
       if (includeAudio) {
@@ -594,14 +566,21 @@
 
       const combinedStream = new MediaStream(finalTracks);
       recordedChunks = [];
-      let mimeType = 'video/webm;codecs=vp9';
-      if (!MediaRecorder.isTypeSupported(mimeType)) mimeType = 'video/webm';
+      
+      // Setup Codecs (Fallback array to support different mobile architectures)
+      let mimeType = '';
+      const codecsToTry = ['video/webm;codecs=vp8', 'video/webm;codecs=vp9', 'video/webm', 'video/mp4'];
+      for (const codec of codecsToTry) {
+        if (MediaRecorder.isTypeSupported(codec)) { mimeType = codec; break; }
+      }
 
-      mediaRecorder = new MediaRecorder(combinedStream, { mimeType, videoBitsPerSecond: 8000000 });
+      // Bitrate set to 3 Mbps for mobile stability (previously 8 Mbps)
+      mediaRecorder = new MediaRecorder(combinedStream, { mimeType, videoBitsPerSecond: 3000000 });
+      // Increased chunk size to 1 second (1000ms) to stop the browser from throwing unknown recording flags
       mediaRecorder.ondataavailable = e => { if (e.data.size > 0) recordedChunks.push(e.data); };
       mediaRecorder.onstop = exportVideo;
 
-      mediaRecorder.start(100);
+      mediaRecorder.start(1000); 
       isRecording = true;
       btnToggleRecord.className = 'action-btn btn-stop'; btnToggleRecord.innerHTML = '<i data-lucide="square"></i> Stop Recording';
       statusDot.className = 'status-dot recording'; statusText.innerText = 'Recording...';
@@ -611,7 +590,10 @@
     function renderVideoFrame() {
       if (!isRecording) return;
       if (document.getElementById('chkAutoZoom').checked) {
-        recCamera.x += (focusTarget.x - recCamera.x) * 0.05; recCamera.y += (focusTarget.y - recCamera.y) * 0.05; recCamera.zoom += (focusTarget.zoom - recCamera.zoom) * 0.05;
+        // Reduced interpolation values for a much smoother, cinematic auto-zoom
+        recCamera.x += (focusTarget.x - recCamera.x) * 0.015; 
+        recCamera.y += (focusTarget.y - recCamera.y) * 0.015; 
+        recCamera.zoom += (focusTarget.zoom - recCamera.zoom) * 0.010;
       } else {
         recCamera.x = (canvas.width/2) - scrollX; recCamera.y = (canvas.height/2) - scrollY; recCamera.zoom = 1;
       }
