@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>ExcaliRecorder Pro V5 - Mobile Optimized & Smooth Cam</title>
+  <title>ExcaliRecorder Pro V6 - Ultimate Performance Engine</title>
   
   <script src="https://cdn.jsdelivr.net/npm/roughjs@4.5.2/bundled/rough.js"></script>
   <script src="https://unpkg.com/lucide@latest"></script>
@@ -11,7 +11,6 @@
 
   <style>
     :root {
-      /* Dynamic Theme Variables - Defaults to Dark Mode */
       --bg-color: #121214;
       --panel-bg: rgba(24, 24, 27, 0.85);
       --panel-border: rgba(255, 255, 255, 0.12);
@@ -24,7 +23,6 @@
       --swatch-border: rgba(255,255,255,0.2);
     }
 
-    /* Light Theme Overrides */
     body.light-theme {
       --panel-bg: rgba(255, 255, 255, 0.85);
       --panel-border: rgba(0, 0, 0, 0.12);
@@ -242,9 +240,9 @@
     <div>
       <div class="section-title">Output Resolution</div>
       <select id="presetSelect" class="preset-select">
-        <option value="16:9">16:9 Landscape (1920x1080)</option>
-        <option value="9:16">9:16 Portrait (1080x1920)</option>
-        <option value="1:1">1:1 Square (1080x1080)</option>
+        <option value="16:9">16:9 Landscape</option>
+        <option value="9:16">9:16 Portrait</option>
+        <option value="1:1">1:1 Square</option>
       </select>
     </div>
     <div>
@@ -285,7 +283,9 @@
   <script>
     lucide.createIcons();
 
-    // Responsive Mobile Logic
+    // Industry Standard Mobile Detection
+    const isMobileDevice = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent) || window.innerWidth <= 768;
+
     const fabStyle = document.getElementById('fab-style'), fabRecord = document.getElementById('fab-record');
     const inspector = document.getElementById('inspector'), recStudio = document.getElementById('rec-studio');
 
@@ -293,24 +293,24 @@
     fabRecord.addEventListener('click', () => { inspector.classList.remove('show'); recStudio.classList.toggle('show'); });
     function closePanelsOnMobile() { if (window.innerWidth <= 768) { inspector.classList.remove('show'); recStudio.classList.remove('show'); } }
 
-    // Canvas Setup
     const container = document.getElementById('canvas-container');
     const canvas = document.getElementById('paintCanvas');
     const ctx = canvas.getContext('2d', { alpha: false, desynchronized: true });
     const recCanvas = document.getElementById('recordCanvas');
-    const recCtx = recCanvas.getContext('2d');
+    const recCtx = recCanvas.getContext('2d', { alpha: false });
     let rc = rough.canvas(canvas);
     let rcRec = rough.canvas(recCanvas);
 
-    // Render Loop & Performance State
+    // Main UI Render Loop
     let needsRedraw = false;
+    let recNeedsRedraw = false; // Dedicated flag for recorder culling
     function animationLoop() {
       if (needsRedraw) { redrawMainCanvas(); needsRedraw = false; }
       requestAnimationFrame(animationLoop);
     }
     requestAnimationFrame(animationLoop); 
 
-    function resizeCanvas() { canvas.width = window.innerWidth; canvas.height = window.innerHeight; needsRedraw = true; }
+    function resizeCanvas() { canvas.width = window.innerWidth; canvas.height = window.innerHeight; needsRedraw = true; recNeedsRedraw = true;}
     window.addEventListener('resize', resizeCanvas);
 
     // Core Drawing State
@@ -322,8 +322,13 @@
     let currentElement = null;
     let focusTarget = { x: 0, y: 0, zoom: 1 }, recCamera = { x: 0, y: 0, zoom: 1 };
     let activeTouches = new Map(), isPanning = false, lastPanPoint = { x: 0, y: 0 };
+    
+    // Recording Variables
     let isRecording = false, mediaRecorder = null, recordedChunks = [];
     let idleTimer = null, renderAnimFrame = null, audioStream = null;
+    let recTargetFPS = isMobileDevice ? 24 : 30; // 24fps mobile (cinematic/efficient), 30fps desktop
+    let lastRecFrameTime = 0;
+    const recFrameInterval = 1000 / recTargetFPS;
 
     // UI Listeners
     document.querySelectorAll('#toolbar .tool-btn[data-tool]').forEach(btn => {
@@ -335,14 +340,12 @@
       });
     });
 
-    // Smart Color Theming
     document.querySelectorAll('#bgSwatches .swatch').forEach(sw => sw.addEventListener('click', () => updateBgColor(sw.dataset.color)));
     document.getElementById('customBgColor').addEventListener('input', (e) => updateBgColor(e.target.value));
 
     function updateBgColor(color) {
       document.querySelectorAll('#bgSwatches .swatch').forEach(s => s.classList.remove('selected'));
       bgColor = color;
-      
       const hex = color.replace('#', '');
       const brightness = ((parseInt(hex.substr(0,2),16)*299) + (parseInt(hex.substr(2,2),16)*587) + (parseInt(hex.substr(4,2),16)*114))/1000;
       
@@ -353,9 +356,8 @@
         document.body.classList.remove('light-theme');
         if(strokeColor === '#000000') { strokeColor = '#ffffff'; selectStrokeSwatch('#ffffff'); }
       }
-      
       document.body.style.backgroundColor = color;
-      needsRedraw = true;
+      needsRedraw = true; recNeedsRedraw = true;
     }
 
     function selectStrokeSwatch(color) {
@@ -370,8 +372,8 @@
     document.querySelectorAll('#widthGroup .btn-group-option').forEach(opt => { opt.addEventListener('click', () => { document.querySelectorAll('#widthGroup .btn-group-option').forEach(o => o.classList.remove('active')); opt.classList.add('active'); strokeWidth = parseInt(opt.dataset.val); }); });
     document.querySelectorAll('#styleGroup .btn-group-option').forEach(opt => { opt.addEventListener('click', () => { document.querySelectorAll('#styleGroup .btn-group-option').forEach(o => o.classList.remove('active')); opt.classList.add('active'); roughStyle = opt.dataset.val; }); });
 
-    document.getElementById('btnClear').addEventListener('click', () => { undoStack.push(JSON.stringify(elements)); elements = []; needsRedraw = true; closePanelsOnMobile(); });
-    document.getElementById('btnUndo').addEventListener('click', () => { if (undoStack.length > 0) { elements = JSON.parse(undoStack.pop()); needsRedraw = true; } });
+    document.getElementById('btnClear').addEventListener('click', () => { undoStack.push(JSON.stringify(elements)); elements = []; needsRedraw = true; recNeedsRedraw = true; closePanelsOnMobile(); });
+    document.getElementById('btnUndo').addEventListener('click', () => { if (undoStack.length > 0) { elements = JSON.parse(undoStack.pop()); needsRedraw = true; recNeedsRedraw = true; } });
 
     document.getElementById('btnExportImg').addEventListener('click', () => {
       const snapCanvas = document.createElement('canvas');
@@ -412,7 +414,7 @@
         currentElement = { type: currentTool, points: [{ x: worldX, y: worldY, pressure: e.pressure || 0.5 }], stroke: strokeColor, width: strokeWidth, style: roughStyle };
       } else if (currentTool === 'text') {
         const text = prompt('Enter text:');
-        if (text) { elements.push({ type: 'text', x: worldX, y: worldY, text, stroke: strokeColor, width: strokeWidth }); needsRedraw = true; }
+        if (text) { elements.push({ type: 'text', x: worldX, y: worldY, text, stroke: strokeColor, width: strokeWidth }); needsRedraw = true; recNeedsRedraw = true; }
         isDrawing = false; notifyDrawingEnded(); return;
       } else if (currentTool !== 'eraser') {
         currentElement = { type: currentTool, x1: worldX, y1: worldY, x2: worldX, y2: worldY, stroke: strokeColor, fill: fillColor, width: strokeWidth, style: roughStyle };
@@ -428,7 +430,8 @@
         let pts = Array.from(activeTouches.values());
         let currentMid = pts.length >= 2 ? { x: (pts[0].x + pts[1].x)/2, y: (pts[0].y + pts[1].y)/2 } : { x: e.clientX, y: e.clientY };
         scrollX += (currentMid.x - lastPanPoint.x); scrollY += (currentMid.y - lastPanPoint.y);
-        lastPanPoint = currentMid; container.style.backgroundPosition = `${scrollX}px ${scrollY}px`; needsRedraw = true;
+        lastPanPoint = currentMid; container.style.backgroundPosition = `${scrollX}px ${scrollY}px`; 
+        needsRedraw = true; recNeedsRedraw = true;
         return;
       }
 
@@ -441,6 +444,7 @@
       else { currentElement.x2 = worldX; currentElement.y2 = worldY; }
       
       needsRedraw = true; 
+      recNeedsRedraw = true;
     });
 
     canvas.addEventListener('pointerup', handlePointerEnd);
@@ -458,7 +462,7 @@
           if (currentElement && currentTool !== 'eraser') { elements.push(currentElement); currentElement = null; }
           notifyDrawingEnded();
         }
-        needsRedraw = true;
+        needsRedraw = true; recNeedsRedraw = true;
       } else if (activeTouches.size === 1) {
         isPanning = false; isDrawing = false; currentElement = null; canvas.style.cursor = currentTool === 'pan' ? 'grab' : 'crosshair';
       }
@@ -487,7 +491,7 @@
       return Math.sqrt((px - xx)**2 + (py - yy)**2) < threshold;
     }
 
-    // Render Engine
+    // Render Engine Processor
     function drawElementOnCtx(roughInst, context, el) {
       context.save();
       const options = { stroke: el.stroke, fill: el.fill !== 'transparent' ? el.fill : undefined, strokeWidth: el.width, roughness: el.style === 'rough' ? 1.5 : 0.1, bowing: el.style === 'rough' ? 1 : 0 };
@@ -545,13 +549,19 @@
       
       let width = 1920, height = 1080;
       if (preset === '9:16') { width = 1080; height = 1920; } else if (preset === '1:1') { width = 1080; height = 1080; }
+      
+      // Adaptive Hardware Processing: Scale resolution down on mobile to save CPU rendering
+      if (isMobileDevice) {
+        width = Math.floor(width / 1.5);
+        height = Math.floor(height / 1.5);
+      }
+
       recCanvas.width = width; recCanvas.height = height;
 
       recCamera = { x: (canvas.width/2) - scrollX, y: (canvas.height/2) - scrollY, zoom: 1 };
       focusTarget = { ...recCamera };
 
-      // Reduced to 30 FPS to stop mobile devices from hanging/lagging
-      const canvasStream = recCanvas.captureStream(30); 
+      const canvasStream = recCanvas.captureStream(recTargetFPS); 
       let finalTracks = [...canvasStream.getTracks()];
 
       if (includeAudio) {
@@ -567,16 +577,16 @@
       const combinedStream = new MediaStream(finalTracks);
       recordedChunks = [];
       
-      // Setup Codecs (Fallback array to support different mobile architectures)
       let mimeType = '';
       const codecsToTry = ['video/webm;codecs=vp8', 'video/webm;codecs=vp9', 'video/webm', 'video/mp4'];
       for (const codec of codecsToTry) {
         if (MediaRecorder.isTypeSupported(codec)) { mimeType = codec; break; }
       }
 
-      // Bitrate set to 3 Mbps for mobile stability (previously 8 Mbps)
-      mediaRecorder = new MediaRecorder(combinedStream, { mimeType, videoBitsPerSecond: 3000000 });
-      // Increased chunk size to 1 second (1000ms) to stop the browser from throwing unknown recording flags
+      // Adaptive Bitrate: Desktop gets 8Mbps, Mobile gets efficient 2.5Mbps
+      const targetBitrate = isMobileDevice ? 2500000 : 8000000;
+      
+      mediaRecorder = new MediaRecorder(combinedStream, { mimeType, videoBitsPerSecond: targetBitrate });
       mediaRecorder.ondataavailable = e => { if (e.data.size > 0) recordedChunks.push(e.data); };
       mediaRecorder.onstop = exportVideo;
 
@@ -584,28 +594,55 @@
       isRecording = true;
       btnToggleRecord.className = 'action-btn btn-stop'; btnToggleRecord.innerHTML = '<i data-lucide="square"></i> Stop Recording';
       statusDot.className = 'status-dot recording'; statusText.innerText = 'Recording...';
-      renderVideoFrame();
+      
+      lastRecFrameTime = performance.now();
+      renderAnimFrame = requestAnimationFrame(renderVideoFrame);
     }
 
-    function renderVideoFrame() {
+    function renderVideoFrame(timestamp) {
       if (!isRecording) return;
+      
+      // Keep requesting frame to maintain the loop
+      renderAnimFrame = requestAnimationFrame(renderVideoFrame);
+
+      // Throttling Engine: Strictly limit calculations to target FPS (saves huge mobile CPU cycles)
+      if (timestamp - lastRecFrameTime < recFrameInterval) return;
+      lastRecFrameTime = timestamp;
+
+      let isCamMoving = false;
       if (document.getElementById('chkAutoZoom').checked) {
-        // Reduced interpolation values for a much smoother, cinematic auto-zoom
-        recCamera.x += (focusTarget.x - recCamera.x) * 0.015; 
-        recCamera.y += (focusTarget.y - recCamera.y) * 0.015; 
-        recCamera.zoom += (focusTarget.zoom - recCamera.zoom) * 0.010;
+        const dx = focusTarget.x - recCamera.x;
+        const dy = focusTarget.y - recCamera.y;
+        const dz = focusTarget.zoom - recCamera.zoom;
+        
+        // Smart Culling: Only move camera if difference is noticeable
+        if (Math.abs(dx) > 0.5 || Math.abs(dy) > 0.5 || Math.abs(dz) > 0.01) {
+          recCamera.x += dx * 0.015; 
+          recCamera.y += dy * 0.015; 
+          recCamera.zoom += dz * 0.010;
+          isCamMoving = true;
+        }
       } else {
-        recCamera.x = (canvas.width/2) - scrollX; recCamera.y = (canvas.height/2) - scrollY; recCamera.zoom = 1;
+        const targetX = (canvas.width/2) - scrollX;
+        const targetY = (canvas.height/2) - scrollY;
+        if (recCamera.x !== targetX || recCamera.y !== targetY) {
+            recCamera.x = targetX; recCamera.y = targetY; recCamera.zoom = 1;
+            isCamMoving = true;
+        }
       }
 
-      recCtx.save(); recCtx.fillStyle = bgColor; recCtx.fillRect(0, 0, recCanvas.width, recCanvas.height);
-      recCtx.translate(recCanvas.width / 2, recCanvas.height / 2); recCtx.scale(recCamera.zoom, recCamera.zoom); recCtx.translate(-recCamera.x, -recCamera.y);
+      // Smart Render Culling: Only recalculate rough.js paths if the camera is panning or user is actively drawing
+      if (isCamMoving || isDrawing || recNeedsRedraw) {
+        recCtx.save(); recCtx.fillStyle = bgColor; recCtx.fillRect(0, 0, recCanvas.width, recCanvas.height);
+        recCtx.translate(recCanvas.width / 2, recCanvas.height / 2); recCtx.scale(recCamera.zoom, recCamera.zoom); recCtx.translate(-recCamera.x, -recCamera.y);
 
-      elements.filter(el => el.type === 'highlighter').forEach(el => drawElementOnCtx(rcRec, recCtx, el));
-      elements.filter(el => el.type !== 'highlighter').forEach(el => drawElementOnCtx(rcRec, recCtx, el));
-      if (currentElement) drawElementOnCtx(rcRec, recCtx, currentElement);
+        elements.filter(el => el.type === 'highlighter').forEach(el => drawElementOnCtx(rcRec, recCtx, el));
+        elements.filter(el => el.type !== 'highlighter').forEach(el => drawElementOnCtx(rcRec, recCtx, el));
+        if (currentElement) drawElementOnCtx(rcRec, recCtx, currentElement);
 
-      recCtx.restore(); renderAnimFrame = requestAnimationFrame(renderVideoFrame);
+        recCtx.restore();
+        recNeedsRedraw = false; // Reset the flag until a new drawing interaction happens
+      }
     }
 
     function stopRecording() {
