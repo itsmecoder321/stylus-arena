@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>ExcaliRecorder Pro V3 - Responsive & Audio Studio</title>
+  <title>ExcaliRecorder Pro V4 - Performance & Gestures</title>
   
   <script src="https://cdn.jsdelivr.net/npm/roughjs@4.5.2/bundled/rough.js"></script>
   <script src="https://unpkg.com/lucide@latest"></script>
@@ -11,10 +11,27 @@
 
   <style>
     :root {
-      --bg-color: #121214; --panel-bg: rgba(24, 24, 27, 0.85);
+      /* Dynamic Theme Variables - Defaults to Dark Mode */
+      --bg-color: #121214;
+      --panel-bg: rgba(24, 24, 27, 0.85);
       --panel-border: rgba(255, 255, 255, 0.12);
-      --text-main: #f4f4f5; --text-muted: #a1a1aa;
-      --accent-color: #6366f1; --danger-color: #ef4444; --warning-color: #f59e0b;
+      --text-main: #f4f4f5;
+      --text-muted: #a1a1aa;
+      --accent-color: #6366f1;
+      --danger-color: #ef4444;
+      --warning-color: #f59e0b;
+      --btn-hover: rgba(255, 255, 255, 0.08);
+      --swatch-border: rgba(255,255,255,0.2);
+    }
+
+    /* Light Theme Overrides */
+    body.light-theme {
+      --panel-bg: rgba(255, 255, 255, 0.85);
+      --panel-border: rgba(0, 0, 0, 0.12);
+      --text-main: #18181b;
+      --text-muted: #52525b;
+      --btn-hover: rgba(0, 0, 0, 0.06);
+      --swatch-border: rgba(0,0,0,0.15);
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-tap-highlight-color: transparent; }
@@ -22,12 +39,12 @@
     body, html {
       width: 100%; height: 100%; overflow: hidden;
       font-family: 'Inter', sans-serif; background-color: var(--bg-color); color: var(--text-main);
-      transition: background-color 0.3s ease; touch-action: none;
+      transition: background-color 0.3s ease, color 0.3s ease; touch-action: none;
     }
 
     #canvas-container {
       position: absolute; inset: 0;
-      background-image: radial-gradient(rgba(150, 150, 150, 0.2) 1px, transparent 1px);
+      background-image: radial-gradient(rgba(128, 128, 128, 0.3) 1px, transparent 1px);
       background-size: 32px 32px; background-position: 0 0;
     }
 
@@ -36,10 +53,10 @@
     .glass-panel {
       background: var(--panel-bg); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
       border: 1px solid var(--panel-border); border-radius: 12px;
-      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.15);
+      transition: background 0.3s ease, border-color 0.3s ease;
     }
 
-    /* Top/Bottom Toolbar */
     #toolbar {
       position: absolute; top: 16px; left: 50%; transform: translateX(-50%);
       display: flex; align-items: center; gap: 4px; padding: 6px; z-index: 20;
@@ -51,11 +68,10 @@
       display: flex; align-items: center; justify-content: center;
       cursor: pointer; transition: 0.2s;
     }
-    .tool-btn:hover { background: rgba(255, 255, 255, 0.08); color: var(--text-main); }
+    .tool-btn:hover { background: var(--btn-hover); color: var(--text-main); }
     .tool-btn.active { background: var(--accent-color); color: #fff; }
     .divider { width: 1px; height: 24px; background: var(--panel-border); margin: 0 4px; }
 
-    /* Left Inspector */
     #inspector {
       position: absolute; top: 76px; left: 16px; padding: 16px;
       display: flex; flex-direction: column; gap: 16px; width: 240px; z-index: 10;
@@ -67,25 +83,24 @@
     .color-swatches { display: flex; gap: 8px; flex-wrap: wrap; }
     .swatch {
       width: 26px; height: 26px; border-radius: 50%; cursor: pointer;
-      border: 2px solid rgba(255,255,255,0.2); transition: 0.15s;
+      border: 2px solid var(--swatch-border); transition: 0.15s;
     }
-    .swatch.selected { border-color: #fff; transform: scale(1.15); box-shadow: 0 0 8px rgba(255,255,255,0.4); }
+    .swatch.selected { transform: scale(1.15); box-shadow: 0 0 0 2px var(--text-main); border-color: transparent; }
     
     input[type="color"] {
       width: 26px; height: 26px; padding: 0; border: none; border-radius: 50%; cursor: pointer;
       overflow: hidden; outline: none; background: transparent;
     }
     input[type="color"]::-webkit-color-swatch-wrapper { padding: 0; }
-    input[type="color"]::-webkit-color-swatch { border: 2px solid rgba(255,255,255,0.2); border-radius: 50%; }
+    input[type="color"]::-webkit-color-swatch { border: 2px solid var(--swatch-border); border-radius: 50%; }
 
-    .btn-group { display: flex; background: rgba(0, 0, 0, 0.2); padding: 3px; border-radius: 8px; gap: 4px; }
+    .btn-group { display: flex; background: rgba(128, 128, 128, 0.15); padding: 3px; border-radius: 8px; gap: 4px; }
     .btn-group-option {
       flex: 1; padding: 6px 0; font-size: 12px; font-weight: 500; text-align: center;
       border-radius: 6px; cursor: pointer; color: var(--text-muted); transition: 0.2s;
     }
-    .btn-group-option.active { background: rgba(255, 255, 255, 0.15); color: var(--text-main); }
+    .btn-group-option.active { background: rgba(128, 128, 128, 0.3); color: var(--text-main); }
 
-    /* Right Recording Studio Panel */
     #rec-studio {
       position: absolute; top: 16px; right: 16px; width: 300px; padding: 16px;
       display: flex; flex-direction: column; gap: 14px; z-index: 10;
@@ -93,7 +108,7 @@
     }
     .status-badge {
       display: inline-flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 600;
-      padding: 4px 10px; border-radius: 20px; background: rgba(255, 255, 255, 0.05);
+      padding: 4px 10px; border-radius: 20px; background: rgba(128, 128, 128, 0.15);
     }
     .status-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--text-muted); }
     .status-dot.recording { background: var(--danger-color); box-shadow: 0 0 8px var(--danger-color); animation: pulse 1.5s infinite; }
@@ -105,13 +120,13 @@
     
     .switch { position: relative; display: inline-block; width: 38px; height: 20px; flex-shrink: 0;}
     .switch input { opacity: 0; width: 0; height: 0; }
-    .slider { position: absolute; cursor: pointer; inset: 0; background-color: rgba(255, 255, 255, 0.2); transition: .3s; border-radius: 20px; }
+    .slider { position: absolute; cursor: pointer; inset: 0; background-color: rgba(128, 128, 128, 0.3); transition: .3s; border-radius: 20px; }
     .slider:before { position: absolute; content: ""; height: 14px; width: 14px; left: 3px; bottom: 3px; background-color: white; transition: .3s; border-radius: 50%; }
     input:checked + .slider { background-color: var(--accent-color); }
     input:checked + .slider:before { transform: translateX(18px); }
 
     select.preset-select {
-      width: 100%; background: rgba(0,0,0,0.3); border: 1px solid var(--panel-border);
+      width: 100%; background: rgba(128, 128, 128, 0.1); border: 1px solid var(--panel-border);
       color: var(--text-main); padding: 8px 12px; border-radius: 8px; font-size: 12px; outline: none;
     }
 
@@ -121,42 +136,28 @@
     }
     .btn-record { background: var(--danger-color); color: white; }
     .btn-record:hover { background: #dc2626; }
-    .btn-stop { background: rgba(255, 255, 255, 0.15); color: white; }
-    .btn-stop:hover { background: rgba(255, 255, 255, 0.25); }
+    .btn-stop { background: rgba(128, 128, 128, 0.2); color: var(--text-main); }
+    .btn-stop:hover { background: rgba(128, 128, 128, 0.3); }
 
-    /* Mobile Floating Action Buttons */
     .mobile-fab {
       display: none; position: absolute; top: 16px; width: 44px; height: 44px;
       background: var(--panel-bg); border: 1px solid var(--panel-border); border-radius: 50%;
       color: var(--text-main); align-items: center; justify-content: center; z-index: 30;
-      backdrop-filter: blur(10px); box-shadow: 0 4px 12px rgba(0,0,0,0.3); cursor: pointer;
+      backdrop-filter: blur(10px); box-shadow: 0 4px 12px rgba(0,0,0,0.15); cursor: pointer;
     }
     #fab-style { left: 16px; }
     #fab-record { right: 16px; }
 
-    /* Video Modal */
     #video-modal { display: none; position: fixed; inset: 0; background: rgba(0, 0, 0, 0.85); z-index: 100; align-items: center; justify-content: center; padding: 16px; }
     .modal-content { background: var(--bg-color); border: 1px solid var(--panel-border); border-radius: 16px; padding: 24px; width: 100%; max-width: 680px; display: flex; flex-direction: column; gap: 16px; }
     video { width: 100%; max-height: 50vh; border-radius: 8px; background: #000; object-fit: contain; }
 
-    /* Responsive Design / Mobile Layout */
     @media (max-width: 768px) {
       .mobile-fab { display: flex; }
-      
-      #toolbar {
-        top: auto; bottom: 20px; width: 92%; max-width: 400px; flex-wrap: wrap; 
-        justify-content: center; padding: 10px; gap: 8px;
-      }
-      .divider { display: none; } /* Hide dividers to save space */
-      
-      #inspector, #rec-studio {
-        top: 70px; left: 50%; transform: translateX(-50%) scale(0.95); opacity: 0; pointer-events: none;
-        width: 90%; max-width: 320px; right: auto; max-height: 60vh;
-      }
-      
-      #inspector.show, #rec-studio.show {
-        transform: translateX(-50%) scale(1); opacity: 1; pointer-events: auto;
-      }
+      #toolbar { top: auto; bottom: 20px; width: 92%; max-width: 400px; flex-wrap: wrap; justify-content: center; padding: 10px; gap: 8px; }
+      .divider { display: none; }
+      #inspector, #rec-studio { top: 70px; left: 50%; transform: translateX(-50%) scale(0.95); opacity: 0; pointer-events: none; width: 90%; max-width: 320px; right: auto; max-height: 60vh; }
+      #inspector.show, #rec-studio.show { transform: translateX(-50%) scale(1); opacity: 1; pointer-events: auto; }
     }
   </style>
 </head>
@@ -167,7 +168,6 @@
   </div>
   <canvas id="recordCanvas" style="display: none;"></canvas>
 
-  <!-- Mobile Floating Buttons -->
   <button id="fab-style" class="mobile-fab" title="Styles"><i data-lucide="palette"></i></button>
   <button id="fab-record" class="mobile-fab" title="Studio Recorder"><i data-lucide="video"></i></button>
 
@@ -184,16 +184,18 @@
     <button class="tool-btn" data-tool="pan" title="Pan Canvas"><i data-lucide="hand"></i></button>
     <div class="divider"></div>
     <button class="tool-btn" id="btnUndo" title="Undo"><i data-lucide="undo"></i></button>
+    <!-- Explicit Snapshot / Camera Tool -->
+    <button class="tool-btn" id="btnExportImg" title="Take Snapshot"><i data-lucide="camera"></i></button> 
     <button class="tool-btn" id="btnClear" title="Clear All"><i data-lucide="trash-2"></i></button>
   </div>
 
   <div id="inspector" class="glass-panel">
     <div>
-      <div class="section-title">Background Color</div>
+      <div class="section-title">Background Theme</div>
       <div class="color-swatches" id="bgSwatches">
         <div class="swatch selected" style="background: #121214" data-color="#121214"></div>
         <div class="swatch" style="background: #ffffff" data-color="#ffffff"></div>
-        <div class="swatch" style="background: #1e293b" data-color="#1e293b"></div>
+        <div class="swatch" style="background: #fef08a" data-color="#fef08a"></div>
         <input type="color" id="customBgColor" title="Custom Background" value="#121214">
       </div>
     </div>
@@ -238,7 +240,6 @@
         <div class="status-dot" id="statusDot"></div><span id="statusText">Idle</span>
       </div>
     </div>
-
     <div>
       <div class="section-title">Output Resolution</div>
       <select id="presetSelect" class="preset-select">
@@ -247,30 +248,25 @@
         <option value="1:1">1:1 Square (1080x1080)</option>
       </select>
     </div>
-
     <div>
       <div class="toggle-row">
         <span>Enable Microphone</span>
         <label class="switch"><input type="checkbox" id="chkAudio"><span class="slider"></span></label>
       </div>
-      <div class="toggle-desc">Records your voice synced with the drawing.</div>
     </div>
-
     <div>
       <div class="toggle-row">
-        <span>Trim Idle Time (Ink Replay)</span>
+        <span>Trim Idle Time</span>
         <label class="switch"><input type="checkbox" id="chkCutIdle" checked><span class="slider"></span></label>
       </div>
-      <div class="toggle-desc">Auto-pauses video & audio when you stop drawing.</div>
+      <div class="toggle-desc">Auto-pauses video/audio when you stop drawing.</div>
     </div>
-
     <div>
       <div class="toggle-row">
-        <span>Auto-Zoom to Drawing</span>
+        <span>Auto-Zoom</span>
         <label class="switch"><input type="checkbox" id="chkAutoZoom" checked><span class="slider"></span></label>
       </div>
     </div>
-
     <button id="btnToggleRecord" class="action-btn btn-record"><i data-lucide="video"></i> Start Recording</button>
   </div>
 
@@ -290,38 +286,32 @@
   <script>
     lucide.createIcons();
 
-    // Responsive Mobile Toggles
-    const fabStyle = document.getElementById('fab-style');
-    const fabRecord = document.getElementById('fab-record');
-    const inspector = document.getElementById('inspector');
-    const recStudio = document.getElementById('rec-studio');
+    // Responsive Mobile Logic
+    const fabStyle = document.getElementById('fab-style'), fabRecord = document.getElementById('fab-record');
+    const inspector = document.getElementById('inspector'), recStudio = document.getElementById('rec-studio');
 
-    fabStyle.addEventListener('click', () => {
-      recStudio.classList.remove('show');
-      inspector.classList.toggle('show');
-    });
-    fabRecord.addEventListener('click', () => {
-      inspector.classList.remove('show');
-      recStudio.classList.toggle('show');
-    });
-
-    // Close panels when drawing on mobile
-    function closePanelsOnMobile() {
-      if (window.innerWidth <= 768) {
-        inspector.classList.remove('show'); recStudio.classList.remove('show');
-      }
-    }
+    fabStyle.addEventListener('click', () => { recStudio.classList.remove('show'); inspector.classList.toggle('show'); });
+    fabRecord.addEventListener('click', () => { inspector.classList.remove('show'); recStudio.classList.toggle('show'); });
+    function closePanelsOnMobile() { if (window.innerWidth <= 768) { inspector.classList.remove('show'); recStudio.classList.remove('show'); } }
 
     // Canvas Setup
     const container = document.getElementById('canvas-container');
     const canvas = document.getElementById('paintCanvas');
-    const ctx = canvas.getContext('2d');
+    const ctx = canvas.getContext('2d', { alpha: false, desynchronized: true }); // Optimized context
     const recCanvas = document.getElementById('recordCanvas');
     const recCtx = recCanvas.getContext('2d');
     let rc = rough.canvas(canvas);
     let rcRec = rough.canvas(recCanvas);
 
-    function resizeCanvas() { canvas.width = window.innerWidth; canvas.height = window.innerHeight; redrawMainCanvas(); }
+    // Render Loop & Performance State
+    let needsRedraw = false;
+    function animationLoop() {
+      if (needsRedraw) { redrawMainCanvas(); needsRedraw = false; }
+      requestAnimationFrame(animationLoop);
+    }
+    requestAnimationFrame(animationLoop); // Starts the optimized draw loop
+
+    function resizeCanvas() { canvas.width = window.innerWidth; canvas.height = window.innerHeight; needsRedraw = true; }
     window.addEventListener('resize', resizeCanvas);
 
     // Core Drawing State
@@ -329,16 +319,20 @@
     let isDrawing = false, currentTool = 'pen';
     let strokeColor = '#ffffff', fillColor = 'transparent', bgColor = '#121214';
     let strokeWidth = 2, roughStyle = 'rough';
-    let scrollX = 0, scrollY = 0, isPanning = false, panStartX = 0, panStartY = 0;
+    let scrollX = 0, scrollY = 0;
     let currentElement = null;
     let focusTarget = { x: 0, y: 0, zoom: 1 }, recCamera = { x: 0, y: 0, zoom: 1 };
 
+    // Multi-Touch & Gesture State
+    let activeTouches = new Map();
+    let isPanning = false;
+    let lastPanPoint = { x: 0, y: 0 };
+
     // Recording State
     let isRecording = false, mediaRecorder = null, recordedChunks = [];
-    let idleTimer = null, renderAnimFrame = null;
-    let audioStream = null; // Holds the microphone stream
+    let idleTimer = null, renderAnimFrame = null, audioStream = null;
 
-    // UI Listeners (Styles & Tools)
+    // UI Listeners
     document.querySelectorAll('#toolbar .tool-btn[data-tool]').forEach(btn => {
       btn.addEventListener('click', () => {
         document.querySelectorAll('#toolbar .tool-btn[data-tool]').forEach(b => b.classList.remove('active'));
@@ -348,51 +342,92 @@
       });
     });
 
+    // Smart Color Theming
     document.querySelectorAll('#bgSwatches .swatch').forEach(sw => sw.addEventListener('click', () => updateBgColor(sw.dataset.color)));
     document.getElementById('customBgColor').addEventListener('input', (e) => updateBgColor(e.target.value));
 
     function updateBgColor(color) {
       document.querySelectorAll('#bgSwatches .swatch').forEach(s => s.classList.remove('selected'));
-      bgColor = color; document.body.style.backgroundColor = color;
-      const isLight = isColorLight(color);
-      document.body.style.color = isLight ? '#121214' : '#f4f4f5';
-      const panels = document.querySelectorAll('.glass-panel');
-      panels.forEach(p => p.style.background = isLight ? 'rgba(255,255,255,0.85)' : 'rgba(24, 24, 27, 0.85)');
-      redrawMainCanvas();
-    }
-    function isColorLight(color) {
+      bgColor = color;
+      
       const hex = color.replace('#', '');
-      const r = parseInt(hex.substr(0, 2), 16), g = parseInt(hex.substr(2, 2), 16), b = parseInt(hex.substr(4, 2), 16);
-      return ((r * 299) + (g * 587) + (b * 114)) / 1000 > 155;
+      const brightness = ((parseInt(hex.substr(0,2),16)*299) + (parseInt(hex.substr(2,2),16)*587) + (parseInt(hex.substr(4,2),16)*114))/1000;
+      
+      if (brightness > 155) {
+        document.body.classList.add('light-theme');
+        // Auto switch default stroke to black if it was white
+        if(strokeColor === '#ffffff' || strokeColor === '') { strokeColor = '#000000'; selectStrokeSwatch('#000000'); }
+      } else {
+        document.body.classList.remove('light-theme');
+        // Auto switch default stroke to white if it was black
+        if(strokeColor === '#000000') { strokeColor = '#ffffff'; selectStrokeSwatch('#ffffff'); }
+      }
+      
+      document.body.style.backgroundColor = color;
+      needsRedraw = true;
     }
 
-    document.querySelectorAll('#strokeSwatches .swatch').forEach(sw => { sw.addEventListener('click', () => { document.querySelectorAll('#strokeSwatches .swatch').forEach(s => s.classList.remove('selected')); sw.classList.add('selected'); strokeColor = sw.dataset.color; }); });
+    function selectStrokeSwatch(color) {
+      document.querySelectorAll('#strokeSwatches .swatch').forEach(s => {
+        s.classList.remove('selected');
+        if(s.dataset.color === color) s.classList.add('selected');
+      });
+    }
+
+    document.querySelectorAll('#strokeSwatches .swatch').forEach(sw => { sw.addEventListener('click', () => { selectStrokeSwatch(sw.dataset.color); strokeColor = sw.dataset.color; }); });
     document.querySelectorAll('#fillSwatches .swatch').forEach(sw => { sw.addEventListener('click', () => { document.querySelectorAll('#fillSwatches .swatch').forEach(s => s.classList.remove('selected')); sw.classList.add('selected'); fillColor = sw.dataset.color; }); });
     document.querySelectorAll('#widthGroup .btn-group-option').forEach(opt => { opt.addEventListener('click', () => { document.querySelectorAll('#widthGroup .btn-group-option').forEach(o => o.classList.remove('active')); opt.classList.add('active'); strokeWidth = parseInt(opt.dataset.val); }); });
     document.querySelectorAll('#styleGroup .btn-group-option').forEach(opt => { opt.addEventListener('click', () => { document.querySelectorAll('#styleGroup .btn-group-option').forEach(o => o.classList.remove('active')); opt.classList.add('active'); roughStyle = opt.dataset.val; }); });
 
-    document.getElementById('btnClear').addEventListener('click', () => { saveHistory(); elements = []; redrawMainCanvas(); closePanelsOnMobile(); });
-    function saveHistory() { undoStack.push(JSON.stringify(elements)); }
-    document.getElementById('btnUndo').addEventListener('click', () => { if (undoStack.length > 0) { elements = JSON.parse(undoStack.pop()); redrawMainCanvas(); } });
+    document.getElementById('btnClear').addEventListener('click', () => { undoStack.push(JSON.stringify(elements)); elements = []; needsRedraw = true; closePanelsOnMobile(); });
+    document.getElementById('btnUndo').addEventListener('click', () => { if (undoStack.length > 0) { elements = JSON.parse(undoStack.pop()); needsRedraw = true; } });
 
-    // Pointer/Drawing Events
+    // Snapshot Feature
+    document.getElementById('btnExportImg').addEventListener('click', () => {
+      const snapCanvas = document.createElement('canvas');
+      snapCanvas.width = canvas.width; snapCanvas.height = canvas.height;
+      const sCtx = snapCanvas.getContext('2d');
+      sCtx.fillStyle = bgColor; sCtx.fillRect(0,0, snapCanvas.width, snapCanvas.height);
+      sCtx.translate(scrollX, scrollY);
+      
+      let snapRc = rough.canvas(snapCanvas);
+      elements.filter(el => el.type === 'highlighter').forEach(el => drawElementOnCtx(snapRc, sCtx, el));
+      elements.filter(el => el.type !== 'highlighter').forEach(el => drawElementOnCtx(snapRc, sCtx, el));
+
+      const link = document.createElement('a');
+      link.download = `whiteboard-snapshot-${Date.now()}.png`;
+      link.href = snapCanvas.toDataURL('image/png');
+      link.click();
+    });
+
+    // Pointer Events (Optimized with RAF & Touch tracking)
     canvas.addEventListener('pointerdown', (e) => {
       closePanelsOnMobile();
-      const rect = canvas.getBoundingClientRect();
-      const pointerX = e.clientX - rect.left, pointerY = e.clientY - rect.top;
+      activeTouches.set(e.pointerId, { x: e.clientX, y: e.clientY });
 
-      if (currentTool === 'pan' || (e.button === 1) || (e.touches && e.touches.length > 1)) {
-        isPanning = true; panStartX = pointerX - scrollX; panStartY = pointerY - scrollY; canvas.style.cursor = 'grabbing'; return;
+      // Handle Multi-Touch Panning (Two Fingers)
+      if (activeTouches.size === 2 || currentTool === 'pan') {
+        isDrawing = false; isPanning = true; currentElement = null; canvas.style.cursor = 'grabbing';
+        
+        let pts = Array.from(activeTouches.values());
+        if(pts.length === 2) {
+          lastPanPoint = { x: (pts[0].x + pts[1].x)/2, y: (pts[0].y + pts[1].y)/2 };
+        } else {
+          lastPanPoint = { x: e.clientX, y: e.clientY };
+        }
+        return;
       }
 
-      isDrawing = true; saveHistory(); notifyDrawingStarted();
-      const worldX = pointerX - scrollX, worldY = pointerY - scrollY, pressure = e.pressure || 0.5;
+      if (activeTouches.size > 1) return; // Ignore 3+ fingers entirely
+
+      isDrawing = true; undoStack.push(JSON.stringify(elements)); notifyDrawingStarted();
+      const worldX = e.clientX - scrollX, worldY = e.clientY - scrollY;
 
       if (currentTool === 'pen' || currentTool === 'highlighter') {
-        currentElement = { type: currentTool, points: [{ x: worldX, y: worldY, pressure }], stroke: strokeColor, width: strokeWidth, style: roughStyle };
+        currentElement = { type: currentTool, points: [{ x: worldX, y: worldY, pressure: e.pressure || 0.5 }], stroke: strokeColor, width: strokeWidth, style: roughStyle };
       } else if (currentTool === 'text') {
         const text = prompt('Enter text:');
-        if (text) { elements.push({ type: 'text', x: worldX, y: worldY, text, stroke: strokeColor, width: strokeWidth }); redrawMainCanvas(); }
+        if (text) { elements.push({ type: 'text', x: worldX, y: worldY, text, stroke: strokeColor, width: strokeWidth }); needsRedraw = true; }
         isDrawing = false; notifyDrawingEnded(); return;
       } else if (currentTool !== 'eraser') {
         currentElement = { type: currentTool, x1: worldX, y1: worldY, x2: worldX, y2: worldY, stroke: strokeColor, fill: fillColor, width: strokeWidth, style: roughStyle };
@@ -401,63 +436,111 @@
     });
 
     canvas.addEventListener('pointermove', (e) => {
-      const rect = canvas.getBoundingClientRect();
-      const pointerX = e.clientX - rect.left, pointerY = e.clientY - rect.top;
+      if (!activeTouches.has(e.pointerId)) return;
+      activeTouches.set(e.pointerId, { x: e.clientX, y: e.clientY });
 
-      if (isPanning) { scrollX = pointerX - panStartX; scrollY = pointerY - panStartY; container.style.backgroundPosition = `${scrollX}px ${scrollY}px`; redrawMainCanvas(); return; }
-      if (!isDrawing) return;
-      const worldX = pointerX - scrollX, worldY = pointerY - scrollY, pressure = e.pressure || 0.5;
+      // Multi-Touch Panning logic
+      if (isPanning) {
+        let pts = Array.from(activeTouches.values());
+        let currentMid = pts.length >= 2 ? { x: (pts[0].x + pts[1].x)/2, y: (pts[0].y + pts[1].y)/2 } : { x: e.clientX, y: e.clientY };
+        
+        scrollX += (currentMid.x - lastPanPoint.x);
+        scrollY += (currentMid.y - lastPanPoint.y);
+        lastPanPoint = currentMid;
+        
+        container.style.backgroundPosition = `${scrollX}px ${scrollY}px`;
+        needsRedraw = true;
+        return;
+      }
 
+      if (!isDrawing || activeTouches.size !== 1) return;
+      const worldX = e.clientX - scrollX, worldY = e.clientY - scrollY;
       updateFocusTarget(worldX, worldY);
-      if (currentTool === 'pen' || currentTool === 'highlighter') currentElement.points.push({ x: worldX, y: worldY, pressure });
+
+      if (currentTool === 'pen' || currentTool === 'highlighter') currentElement.points.push({ x: worldX, y: worldY, pressure: e.pressure || 0.5 });
       else if (currentTool === 'eraser') eraseAt(worldX, worldY);
       else { currentElement.x2 = worldX; currentElement.y2 = worldY; }
-      redrawMainCanvas();
+      
+      needsRedraw = true; // Offloads render to animationLoop
     });
 
-    canvas.addEventListener('pointerup', () => {
-      if (isPanning) { isPanning = false; canvas.style.cursor = currentTool === 'pan' ? 'grab' : 'crosshair'; return; }
-      if (!isDrawing) return;
-      isDrawing = false;
-      if (currentElement && currentTool !== 'eraser') { elements.push(currentElement); currentElement = null; }
-      redrawMainCanvas(); notifyDrawingEnded();
-    });
+    canvas.addEventListener('pointerup', handlePointerEnd);
+    canvas.addEventListener('pointercancel', handlePointerEnd);
+    canvas.addEventListener('pointerout', handlePointerEnd);
+
+    function handlePointerEnd(e) {
+      if (!activeTouches.has(e.pointerId)) return;
+      activeTouches.delete(e.pointerId);
+
+      if (activeTouches.size === 0) {
+        if (isPanning) {
+          isPanning = false; canvas.style.cursor = currentTool === 'pan' ? 'grab' : 'crosshair';
+        } else if (isDrawing) {
+          isDrawing = false;
+          if (currentElement && currentTool !== 'eraser') { elements.push(currentElement); currentElement = null; }
+          notifyDrawingEnded();
+        }
+        needsRedraw = true;
+      } else if (activeTouches.size === 1) {
+        // Switch from 2 fingers back to 1. Stop panning, but don't resume drawing to prevent glitches.
+        isPanning = false; isDrawing = false; currentElement = null;
+        canvas.style.cursor = currentTool === 'pan' ? 'grab' : 'crosshair';
+      }
+    }
 
     function updateFocusTarget(wx, wy) { focusTarget.x = wx; focusTarget.y = wy; focusTarget.zoom = 1.6; }
 
     function eraseAt(x, y) {
-      const threshold = 15;
+      const threshold = 35; // Increased threshold for easier erasing on rough styles
       elements = elements.filter(el => {
         if (el.type === 'pen' || el.type === 'highlighter') return !el.points.some(p => Math.hypot(p.x - x, p.y - y) < threshold);
-        if (el.type === 'rectangle' || el.type === 'circle') return !(x >= Math.min(el.x1, el.x2) - threshold && x <= Math.max(el.x1, el.x2) + threshold && y >= Math.min(el.y1, el.y2) - threshold && y <= Math.max(el.y1, el.y2) + threshold);
-        if (el.type === 'text') return Math.hypot(el.x - x, el.y - y) > 30;
-        return true; // Simplified for brevity in V3 logic
+        if (el.type === 'rectangle' || el.type === 'circle') {
+          // Generous bounding box check
+          const minX = Math.min(el.x1, el.x2) - threshold, maxX = Math.max(el.x1, el.x2) + threshold;
+          const minY = Math.min(el.y1, el.y2) - threshold, maxY = Math.max(el.y1, el.y2) + threshold;
+          return !(x >= minX && x <= maxX && y >= minY && y <= maxY);
+        }
+        if (el.type === 'line' || el.type === 'arrow') return !isPointNearLine(x, y, el.x1, el.y1, el.x2, el.y2, threshold);
+        if (el.type === 'text') return Math.hypot(el.x - x, el.y - y) > 40;
+        return true;
       });
     }
 
+    function isPointNearLine(px, py, x1, y1, x2, y2, threshold) {
+      const A = px - x1, B = py - y1, C = x2 - x1, D = y2 - y1;
+      const dot = A * C + B * D, lenSq = C * C + D * D;
+      let param = -1;
+      if (lenSq !== 0) param = dot / lenSq;
+      let xx, yy;
+      if (param < 0) { xx = x1; yy = y1; } else if (param > 1) { xx = x2; yy = y2; } else { xx = x1 + param * C; yy = y1 + param * D; }
+      return Math.sqrt((px - xx)**2 + (py - yy)**2) < threshold;
+    }
+
     // Render Engine
-    function drawElementOnCtx(roughInst, ctx, el) {
-      ctx.save();
+    function drawElementOnCtx(roughInst, context, el) {
+      context.save();
       const options = { stroke: el.stroke, fill: el.fill !== 'transparent' ? el.fill : undefined, strokeWidth: el.width, roughness: el.style === 'rough' ? 1.5 : 0.1, bowing: el.style === 'rough' ? 1 : 0 };
       if (el.type === 'highlighter') {
-        if (el.points.length < 2) { ctx.restore(); return; }
-        ctx.beginPath(); ctx.globalAlpha = 0.4; ctx.strokeStyle = el.stroke; ctx.lineWidth = el.width * 4; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-        ctx.moveTo(el.points[0].x, el.points[0].y); for (let i = 1; i < el.points.length; i++) ctx.lineTo(el.points[i].x, el.points[i].y); ctx.stroke();
+        if (el.points.length < 2) { context.restore(); return; }
+        context.beginPath(); context.globalAlpha = 0.4; context.strokeStyle = el.stroke; context.lineWidth = el.width * 4; context.lineCap = 'round'; context.lineJoin = 'round';
+        context.moveTo(el.points[0].x, el.points[0].y); for (let i = 1; i < el.points.length; i++) context.lineTo(el.points[i].x, el.points[i].y); context.stroke();
       } else if (el.type === 'pen') {
-        if (el.points.length < 2) { ctx.restore(); return; }
+        if (el.points.length < 2) { context.restore(); return; }
         if (el.style === 'clean') {
-          ctx.beginPath(); ctx.strokeStyle = el.stroke; ctx.lineWidth = el.width; ctx.lineCap = 'round'; ctx.moveTo(el.points[0].x, el.points[0].y);
-          for (let i = 1; i < el.points.length; i++) ctx.lineTo(el.points[i].x, el.points[i].y); ctx.stroke();
+          context.beginPath(); context.strokeStyle = el.stroke; context.lineWidth = el.width; context.lineCap = 'round'; context.moveTo(el.points[0].x, el.points[0].y);
+          for (let i = 1; i < el.points.length; i++) context.lineTo(el.points[i].x, el.points[i].y); context.stroke();
         } else roughInst.curve(el.points.map(p => [p.x, p.y]), options);
       } else if (el.type === 'rectangle') { roughInst.rectangle(Math.min(el.x1, el.x2), Math.min(el.y1, el.y2), Math.abs(el.x2 - el.x1), Math.abs(el.y2 - el.y1), options); } 
       else if (el.type === 'circle') { roughInst.ellipse((el.x1 + el.x2) / 2, (el.y1 + el.y2) / 2, Math.abs(el.x2 - el.x1), Math.abs(el.y2 - el.y1), options); } 
       else if (el.type === 'line' || el.type === 'arrow') { roughInst.line(el.x1, el.y1, el.x2, el.y2, options); }
-      else if (el.type === 'text') { ctx.font = '28px "Caveat", cursive'; ctx.fillStyle = el.stroke; ctx.fillText(el.text, el.x, el.y); }
-      ctx.restore();
+      else if (el.type === 'text') { context.font = '28px "Caveat", cursive'; context.fillStyle = el.stroke; context.fillText(el.text, el.x, el.y); }
+      context.restore();
     }
 
     function redrawMainCanvas() {
-      ctx.clearRect(0, 0, canvas.width, canvas.height); ctx.save(); ctx.translate(scrollX, scrollY);
+      ctx.fillStyle = bgColor;
+      ctx.fillRect(0, 0, canvas.width, canvas.height); // Opaque background prevents visual trails
+      ctx.save(); ctx.translate(scrollX, scrollY);
       elements.filter(el => el.type === 'highlighter').forEach(el => drawElementOnCtx(rc, ctx, el));
       elements.filter(el => el.type !== 'highlighter').forEach(el => drawElementOnCtx(rc, ctx, el));
       if (currentElement) drawElementOnCtx(rc, ctx, currentElement);
@@ -478,7 +561,7 @@
       if (isRecording && document.getElementById('chkCutIdle').checked) {
         idleTimer = setTimeout(() => {
           if (mediaRecorder && mediaRecorder.state === 'recording') { mediaRecorder.pause(); statusDot.className = 'status-dot paused'; statusText.innerText = 'Paused (Idle)'; }
-        }, 800); // 800ms buffer before pausing video/audio
+        }, 800);
       }
     }
 
@@ -499,13 +582,12 @@
       const canvasStream = recCanvas.captureStream(60);
       let finalTracks = [...canvasStream.getTracks()];
 
-      // Audio Microphone Logic
       if (includeAudio) {
         try {
           audioStream = await navigator.mediaDevices.getUserMedia({ audio: true });
           finalTracks = [...finalTracks, ...audioStream.getAudioTracks()];
         } catch (err) {
-          alert("Microphone permission denied or not available. Recording will continue without audio.");
+          alert("Microphone permission denied. Recording will continue without audio.");
           document.getElementById('chkAudio').checked = false;
         }
       }
@@ -523,7 +605,7 @@
       isRecording = true;
       btnToggleRecord.className = 'action-btn btn-stop'; btnToggleRecord.innerHTML = '<i data-lucide="square"></i> Stop Recording';
       statusDot.className = 'status-dot recording'; statusText.innerText = 'Recording...';
-      lucide.createIcons(); renderVideoFrame();
+      renderVideoFrame();
     }
 
     function renderVideoFrame() {
@@ -547,15 +629,9 @@
     function stopRecording() {
       isRecording = false; cancelAnimationFrame(renderAnimFrame);
       if (mediaRecorder && mediaRecorder.state !== 'inactive') mediaRecorder.stop();
-      
-      // Stop and release the microphone cleanly
-      if (audioStream) {
-        audioStream.getTracks().forEach(track => track.stop());
-        audioStream = null;
-      }
-
+      if (audioStream) { audioStream.getTracks().forEach(track => track.stop()); audioStream = null; }
       btnToggleRecord.className = 'action-btn btn-record'; btnToggleRecord.innerHTML = '<i data-lucide="video"></i> Start Recording';
-      statusDot.className = 'status-dot'; statusText.innerText = 'Idle'; lucide.createIcons();
+      statusDot.className = 'status-dot'; statusText.innerText = 'Idle';
     }
 
     function exportVideo() {
@@ -569,7 +645,7 @@
 
     document.getElementById('btnCloseModal').addEventListener('click', () => { document.getElementById('video-modal').style.display = 'none'; document.getElementById('videoPreview').pause(); });
     
-    resizeCanvas(); updateBgColor('#121214');
+    resizeCanvas(); updateBgColor('#121214'); selectStrokeSwatch('#ffffff');
   </script>
 </body>
 </html>
