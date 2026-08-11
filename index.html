@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>ExcaliRecorder Pro V7 - Cached Engine & Image Import</title>
+  <title>ExcaliRecorder Pro V8 - Stable & Smooth</title>
   
   <script src="https://cdn.jsdelivr.net/npm/roughjs@4.5.2/bundled/rough.js"></script>
   <script src="https://unpkg.com/lucide@latest"></script>
@@ -18,7 +18,7 @@
     }
 
     body.light-theme {
-      --panel-bg: rgba(255, 255, 255, 0.85); --panel-border: rgba(0, 0, 0, 0.12);
+      --panel-bg: rgba(255, 255, 255, 0.90); --panel-border: rgba(0, 0, 0, 0.12);
       --text-main: #18181b; --text-muted: #52525b;
       --btn-hover: rgba(0, 0, 0, 0.06); --swatch-border: rgba(0,0,0,0.15);
     }
@@ -245,7 +245,6 @@
 
   <script>
     lucide.createIcons();
-
     const isMobileDevice = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent) || window.innerWidth <= 768;
 
     const fabStyle = document.getElementById('fab-style'), fabRecord = document.getElementById('fab-record');
@@ -262,9 +261,7 @@
     
     const roughInst = rough.canvas(canvas);
     const roughRecInst = rough.canvas(recCanvas);
-    const roughGen = rough.generator(); // GLOBAL GENERATOR FOR MASSIVE CACHING PERFORMANCE
 
-    // Main UI Render Loop
     let needsRedraw = false, recNeedsRedraw = false;
     function animationLoop() {
       if (needsRedraw) { redrawMainCanvas(); needsRedraw = false; }
@@ -275,29 +272,21 @@
     function resizeCanvas() { canvas.width = window.innerWidth; canvas.height = window.innerHeight; needsRedraw = true; recNeedsRedraw = true;}
     window.addEventListener('resize', resizeCanvas);
 
-    // Core Drawing State
+    // Core Data
     let elements = [], undoStack = [];
     let isDrawing = false, currentTool = 'pen';
     let strokeColor = '#ffffff', fillColor = 'transparent', bgColor = '#121214', strokeWidth = 2, roughStyle = 'rough';
-    let scrollX = 0, scrollY = 0;
-    let currentElement = null;
+    let scrollX = 0, scrollY = 0, currentElement = null;
     let focusTarget = { x: 0, y: 0, zoom: 1 }, recCamera = { x: 0, y: 0, zoom: 1 };
     let activeTouches = new Map(), isPanning = false, lastPanPoint = { x: 0, y: 0 };
     
-    // Recording Variables
+    // Recording Data
     let isRecording = false, mediaRecorder = null, recordedChunks = [];
     let idleTimer = null, renderAnimFrame = null, audioStream = null;
-    let recTargetFPS = isMobileDevice ? 20 : 30; // Highly efficient 20 FPS on mobile to prevent crashes
-    let lastRecFrameTime = 0;
-    const recFrameInterval = 1000 / recTargetFPS;
 
-    // Save history without destroying drawables
-    function saveHistory() {
-      // Shallow clone elements array to preserve drawable references
-      undoStack.push([...elements]); 
-    }
+    function saveHistory() { undoStack.push([...elements]); } // Immutable shallow copy for history
 
-    // Tools & Theme UI
+    // UI Tools
     document.querySelectorAll('#toolbar .tool-btn[data-tool]').forEach(btn => {
       btn.addEventListener('click', () => {
         document.querySelectorAll('#toolbar .tool-btn[data-tool]').forEach(b => b.classList.remove('active'));
@@ -339,26 +328,18 @@
     // IMAGE IMPORT LOGIC
     document.getElementById('btnImportImg').addEventListener('click', () => { document.getElementById('fileInput').click(); closePanelsOnMobile(); });
     document.getElementById('fileInput').addEventListener('change', (e) => {
-      const file = e.target.files[0];
-      if (!file) return;
+      const file = e.target.files[0]; if (!file) return;
       const reader = new FileReader();
       reader.onload = (event) => {
         const img = new Image();
         img.onload = () => {
           saveHistory();
-          // Center the image based on current scroll view
           let iw = img.width, ih = img.height;
-          // Constrain max size for better fit
           const maxDim = isMobileDevice ? 300 : 500;
-          if (iw > maxDim || ih > maxDim) {
-             const ratio = Math.min(maxDim/iw, maxDim/ih);
-             iw *= ratio; ih *= ratio;
-          }
-          const ix = -scrollX + canvas.width/2 - iw/2;
-          const iy = -scrollY + canvas.height/2 - ih/2;
+          if (iw > maxDim || ih > maxDim) { const ratio = Math.min(maxDim/iw, maxDim/ih); iw *= ratio; ih *= ratio; }
+          const ix = -scrollX + canvas.width/2 - iw/2, iy = -scrollY + canvas.height/2 - ih/2;
           elements.push({ type: 'image', img: img, x: ix, y: iy, w: iw, h: ih });
-          needsRedraw = true; recNeedsRedraw = true;
-          e.target.value = ''; // Reset input
+          needsRedraw = true; recNeedsRedraw = true; e.target.value = ''; 
         };
         img.src = event.target.result;
       };
@@ -369,14 +350,15 @@
       const snapCanvas = document.createElement('canvas'); snapCanvas.width = canvas.width; snapCanvas.height = canvas.height;
       const sCtx = snapCanvas.getContext('2d'); sCtx.fillStyle = bgColor; sCtx.fillRect(0,0, snapCanvas.width, snapCanvas.height); sCtx.translate(scrollX, scrollY);
       const snapRc = rough.canvas(snapCanvas);
-      elements.filter(el => el.type === 'image' || el.type === 'highlighter').forEach(el => renderCachedElement(snapRc, sCtx, el));
-      elements.filter(el => el.type !== 'image' && el.type !== 'highlighter').forEach(el => renderCachedElement(snapRc, sCtx, el));
+      elements.filter(el => el.type === 'image' || el.type === 'highlighter').forEach(el => renderStandardElement(snapRc, sCtx, el));
+      elements.filter(el => el.type !== 'image' && el.type !== 'highlighter').forEach(el => renderStandardElement(snapRc, sCtx, el));
       const link = document.createElement('a'); link.download = `snapshot-${Date.now()}.png`; link.href = snapCanvas.toDataURL('image/png'); link.click();
     });
 
-    // Pointer Events 
+    // --- Core Pointer Logic with Point Decimation (The Real Performance Fix) ---
     canvas.addEventListener('pointerdown', (e) => {
       closePanelsOnMobile(); activeTouches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      
       if (activeTouches.size === 2 || currentTool === 'pan') {
         isDrawing = false; isPanning = true; currentElement = null; canvas.style.cursor = 'grabbing';
         let pts = Array.from(activeTouches.values());
@@ -390,7 +372,7 @@
       const worldX = e.clientX - scrollX, worldY = e.clientY - scrollY;
 
       if (currentTool === 'pen' || currentTool === 'highlighter') {
-        currentElement = { type: currentTool, points: [{ x: worldX, y: worldY, pressure: e.pressure || 0.5 }], stroke: strokeColor, width: strokeWidth, style: roughStyle };
+        currentElement = { type: currentTool, points: [{ x: worldX, y: worldY }], stroke: strokeColor, width: strokeWidth, style: roughStyle };
       } else if (currentTool === 'text') {
         const text = prompt('Enter text:');
         if (text) { elements.push({ type: 'text', x: worldX, y: worldY, text, stroke: strokeColor, width: strokeWidth }); needsRedraw = true; recNeedsRedraw = true; }
@@ -417,10 +399,20 @@
       const worldX = e.clientX - scrollX, worldY = e.clientY - scrollY;
       updateFocusTarget(worldX, worldY);
 
-      if (currentTool === 'pen' || currentTool === 'highlighter') currentElement.points.push({ x: worldX, y: worldY, pressure: e.pressure || 0.5 });
+      if (currentTool === 'pen' || currentTool === 'highlighter') {
+        // --- POINT DECIMATION LOGIC --- 
+        // Only adds a point if the stylus moved significantly. This drops array sizes from 1000s to 50s.
+        const lastPt = currentElement.points[currentElement.points.length - 1];
+        if (Math.hypot(worldX - lastPt.x, worldY - lastPt.y) > 3) {
+            currentElement.points.push({ x: worldX, y: worldY });
+            needsRedraw = true; recNeedsRedraw = true;
+        }
+      } 
       else if (currentTool === 'eraser') eraseAt(worldX, worldY);
-      else { currentElement.x2 = worldX; currentElement.y2 = worldY; }
-      needsRedraw = true; recNeedsRedraw = true;
+      else { 
+        currentElement.x2 = worldX; currentElement.y2 = worldY;
+        needsRedraw = true; recNeedsRedraw = true;
+      }
     });
 
     canvas.addEventListener('pointerup', handlePointerEnd);
@@ -435,10 +427,7 @@
         if (isPanning) { isPanning = false; canvas.style.cursor = currentTool === 'pan' ? 'grab' : 'crosshair'; } 
         else if (isDrawing) {
           isDrawing = false;
-          if (currentElement && currentTool !== 'eraser') { 
-            elements.push(currentElement); 
-            currentElement = null; 
-          }
+          if (currentElement && currentTool !== 'eraser') { elements.push(currentElement); currentElement = null; }
           notifyDrawingEnded();
         }
         needsRedraw = true; recNeedsRedraw = true;
@@ -451,6 +440,7 @@
 
     function eraseAt(x, y) {
       const threshold = 35; 
+      const prevLen = elements.length;
       elements = elements.filter(el => {
         if (el.type === 'pen' || el.type === 'highlighter') return !el.points.some(p => Math.hypot(p.x - x, p.y - y) < threshold);
         if (el.type === 'rectangle' || el.type === 'circle') return !(x >= Math.min(el.x1, el.x2) - threshold && x <= Math.max(el.x1, el.x2) + threshold && y >= Math.min(el.y1, el.y2) - threshold && y <= Math.max(el.y1, el.y2) + threshold);
@@ -459,6 +449,7 @@
         if (el.type === 'image') return !(x >= el.x && x <= el.x + el.w && y >= el.y && y <= el.y + el.h);
         return true;
       });
+      if (elements.length !== prevLen) { needsRedraw = true; recNeedsRedraw = true; }
     }
 
     function isPointNearLine(px, py, x1, y1, x2, y2, threshold) {
@@ -470,68 +461,51 @@
       return Math.sqrt((px - xx)**2 + (py - yy)**2) < threshold;
     }
 
-    // --- MASSIVELY OPTIMIZED CACHING RENDERER ---
-    function renderCachedElement(roughContext, ctx, el) {
-      if (el.type === 'image') {
-        ctx.drawImage(el.img, el.x, el.y, el.w, el.h);
-        return;
-      }
+    // Standard Non-Cached Renderer (Fast because of point decimation!)
+    function renderStandardElement(roughContext, ctx, el) {
+      if (el.type === 'image') { ctx.drawImage(el.img, el.x, el.y, el.w, el.h); return; }
+      
+      ctx.save();
+      const options = { stroke: el.stroke, fill: el.fill !== 'transparent' ? el.fill : undefined, strokeWidth: el.width, roughness: el.style === 'rough' ? 1.5 : 0.1, bowing: el.style === 'rough' ? 1 : 0 };
+      
       if (el.type === 'highlighter') {
-        if (el.points.length < 2) return;
-        ctx.save(); ctx.beginPath(); ctx.globalAlpha = 0.4; ctx.strokeStyle = el.stroke; ctx.lineWidth = el.width * 4; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+        if (el.points.length < 2) { ctx.restore(); return; }
+        ctx.beginPath(); ctx.globalAlpha = 0.4; ctx.strokeStyle = el.stroke; ctx.lineWidth = el.width * 4; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
         ctx.moveTo(el.points[0].x, el.points[0].y); for (let i = 1; i < el.points.length; i++) ctx.lineTo(el.points[i].x, el.points[i].y); 
-        ctx.stroke(); ctx.restore(); return;
-      }
-      if (el.type === 'text') {
-        ctx.save(); ctx.font = '28px "Caveat", cursive'; ctx.fillStyle = el.stroke; ctx.fillText(el.text, el.x, el.y); ctx.restore(); return;
-      }
-
-      // Smooth pen lines don't need caching
-      if (el.type === 'pen' && el.style === 'clean') {
-        if (el.points.length < 2) return;
-        ctx.save(); ctx.beginPath(); ctx.strokeStyle = el.stroke; ctx.lineWidth = el.width; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-        ctx.moveTo(el.points[0].x, el.points[0].y); for (let i = 1; i < el.points.length; i++) ctx.lineTo(el.points[i].x, el.points[i].y); 
-        ctx.stroke(); ctx.restore(); return;
-      }
-
-      // ROUGH.JS CACHING ENGINE (Eliminates 95% of math during redraws)
-      if (!el.drawable) {
-        const options = { stroke: el.stroke, fill: el.fill !== 'transparent' ? el.fill : undefined, strokeWidth: el.width, roughness: 1.5, bowing: 1 };
-        if (el.type === 'pen') el.drawable = roughGen.curve(el.points.map(p => [p.x, p.y]), options);
-        else if (el.type === 'rectangle') el.drawable = roughGen.rectangle(Math.min(el.x1, el.x2), Math.min(el.y1, el.y2), Math.abs(el.x2 - el.x1), Math.abs(el.y2 - el.y1), options);
-        else if (el.type === 'circle') el.drawable = roughGen.ellipse((el.x1 + el.x2) / 2, (el.y1 + el.y2) / 2, Math.abs(el.x2 - el.x1), Math.abs(el.y2 - el.y1), options);
-        else if (el.type === 'line' || el.type === 'arrow') {
-          // Arrows need multiple drawables, so we skip caching arrows for simplicity and draw raw
-          // We'll cache normal lines though
-          if (el.type === 'line') el.drawable = roughGen.line(el.x1, el.y1, el.x2, el.y2, options);
+        ctx.stroke(); 
+      } else if (el.type === 'pen') {
+        if (el.points.length < 2) { ctx.restore(); return; }
+        if (el.style === 'clean') {
+          ctx.beginPath(); ctx.strokeStyle = el.stroke; ctx.lineWidth = el.width; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+          ctx.moveTo(el.points[0].x, el.points[0].y); for (let i = 1; i < el.points.length; i++) ctx.lineTo(el.points[i].x, el.points[i].y); 
+          ctx.stroke();
+        } else {
+          roughContext.curve(el.points.map(p => [p.x, p.y]), options);
         }
-      }
-
-      if (el.drawable) {
-        roughContext.draw(el.drawable);
-      } else if (el.type === 'arrow') {
-        const options = { stroke: el.stroke, strokeWidth: el.width, roughness: 1.5, bowing: 1 };
+      } else if (el.type === 'rectangle') { roughContext.rectangle(Math.min(el.x1, el.x2), Math.min(el.y1, el.y2), Math.abs(el.x2 - el.x1), Math.abs(el.y2 - el.y1), options); } 
+      else if (el.type === 'circle') { roughContext.ellipse((el.x1 + el.x2) / 2, (el.y1 + el.y2) / 2, Math.abs(el.x2 - el.x1), Math.abs(el.y2 - el.y1), options); } 
+      else if (el.type === 'line') { roughContext.line(el.x1, el.y1, el.x2, el.y2, options); }
+      else if (el.type === 'arrow') { 
         roughContext.line(el.x1, el.y1, el.x2, el.y2, options);
         const angle = Math.atan2(el.y2 - el.y1, el.x2 - el.x1), head = 15;
         roughContext.line(el.x2, el.y2, el.x2 - head * Math.cos(angle - Math.PI / 6), el.y2 - head * Math.sin(angle - Math.PI / 6), options);
         roughContext.line(el.x2, el.y2, el.x2 - head * Math.cos(angle + Math.PI / 6), el.y2 - head * Math.sin(angle + Math.PI / 6), options);
       }
+      else if (el.type === 'text') { ctx.font = '28px "Caveat", cursive'; ctx.fillStyle = el.stroke; ctx.fillText(el.text, el.x, el.y); }
+      
+      ctx.restore();
     }
 
     function redrawMainCanvas() {
       ctx.fillStyle = bgColor; ctx.fillRect(0, 0, canvas.width, canvas.height); 
       ctx.save(); ctx.translate(scrollX, scrollY);
-      
-      // Images & Highlights go first (bottom layer)
-      elements.filter(el => el.type === 'image' || el.type === 'highlighter').forEach(el => renderCachedElement(roughInst, ctx, el));
-      // Vector paths go on top
-      elements.filter(el => el.type !== 'image' && el.type !== 'highlighter').forEach(el => renderCachedElement(roughInst, ctx, el));
-      // Draw active stroke
-      if (currentElement) renderCachedElement(roughInst, ctx, currentElement);
+      elements.filter(el => el.type === 'image' || el.type === 'highlighter').forEach(el => renderStandardElement(roughInst, ctx, el));
+      elements.filter(el => el.type !== 'image' && el.type !== 'highlighter').forEach(el => renderStandardElement(roughInst, ctx, el));
+      if (currentElement) renderStandardElement(roughInst, ctx, currentElement);
       ctx.restore();
     }
 
-    // --- Recording Logic ---
+    // --- Ultra-Stable Recording Logic ---
     const btnToggleRecord = document.getElementById('btnToggleRecord'), statusDot = document.getElementById('statusDot'), statusText = document.getElementById('statusText');
 
     function notifyDrawingStarted() {
@@ -560,7 +534,6 @@
       if (preset === '9:16') { width = 1080; height = 1920; } else if (preset === '1:1') { width = 1080; height = 1080; }
       
       if (isMobileDevice) {
-        // Strict mobile boundaries to prevent encoding crashes
         const maxDim = 1280;
         if (width > maxDim || height > maxDim) {
            const ratio = Math.min(maxDim/width, maxDim/height);
@@ -572,7 +545,8 @@
       recCamera = { x: (canvas.width/2) - scrollX, y: (canvas.height/2) - scrollY, zoom: 1 };
       focusTarget = { ...recCamera };
 
-      const canvasStream = recCanvas.captureStream(recTargetFPS); 
+      const fps = isMobileDevice ? 30 : 60;
+      const canvasStream = recCanvas.captureStream(fps); 
       let finalTracks = [...canvasStream.getTracks()];
 
       if (includeAudio) {
@@ -592,8 +566,7 @@
       const codecsToTry = ['video/webm;codecs=vp8', 'video/webm;codecs=vp9', 'video/webm', 'video/mp4'];
       for (const codec of codecsToTry) { if (MediaRecorder.isTypeSupported(codec)) { mimeType = codec; break; } }
 
-      // Ultra-stable mobile bitrate (1.5 Mbps for mobile) ensures no memory bloating/crashing midway
-      const targetBitrate = isMobileDevice ? 1500000 : 8000000;
+      const targetBitrate = isMobileDevice ? 2500000 : 8000000;
       mediaRecorder = new MediaRecorder(combinedStream, { mimeType, videoBitsPerSecond: targetBitrate });
       mediaRecorder.ondataavailable = e => { if (e.data.size > 0) recordedChunks.push(e.data); };
       mediaRecorder.onstop = exportVideo;
@@ -603,15 +576,13 @@
       btnToggleRecord.className = 'action-btn btn-stop'; btnToggleRecord.innerHTML = '<i data-lucide="square"></i> Stop Recording';
       statusDot.className = 'status-dot recording'; statusText.innerText = 'Recording...';
       
-      lastRecFrameTime = performance.now();
+      // We rely on standard requestAnimationFrame without dropping frames manually to keep stream intact.
       renderAnimFrame = requestAnimationFrame(renderVideoFrame);
     }
 
-    function renderVideoFrame(timestamp) {
+    function renderVideoFrame() {
       if (!isRecording) return;
       renderAnimFrame = requestAnimationFrame(renderVideoFrame);
-      if (timestamp - lastRecFrameTime < recFrameInterval) return;
-      lastRecFrameTime = timestamp;
 
       let isCamMoving = false;
       if (document.getElementById('chkAutoZoom').checked) {
@@ -624,13 +595,15 @@
         if (recCamera.x !== targetX || recCamera.y !== targetY) { recCamera.x = targetX; recCamera.y = targetY; recCamera.zoom = 1; isCamMoving = true; }
       }
 
+      // We only redraw the hidden canvas if things are moving or drawing.
+      // captureStream will intelligently duplicate the last frame naturally if we don't redraw.
       if (isCamMoving || isDrawing || recNeedsRedraw) {
         recCtx.save(); recCtx.fillStyle = bgColor; recCtx.fillRect(0, 0, recCanvas.width, recCanvas.height);
         recCtx.translate(recCanvas.width / 2, recCanvas.height / 2); recCtx.scale(recCamera.zoom, recCamera.zoom); recCtx.translate(-recCamera.x, -recCamera.y);
         
-        elements.filter(el => el.type === 'image' || el.type === 'highlighter').forEach(el => renderCachedElement(roughRecInst, recCtx, el));
-        elements.filter(el => el.type !== 'image' && el.type !== 'highlighter').forEach(el => renderCachedElement(roughRecInst, recCtx, el));
-        if (currentElement) renderCachedElement(roughRecInst, recCtx, currentElement);
+        elements.filter(el => el.type === 'image' || el.type === 'highlighter').forEach(el => renderStandardElement(roughRecInst, recCtx, el));
+        elements.filter(el => el.type !== 'image' && el.type !== 'highlighter').forEach(el => renderStandardElement(roughRecInst, recCtx, el));
+        if (currentElement) renderStandardElement(roughRecInst, recCtx, currentElement);
 
         recCtx.restore(); recNeedsRedraw = false;
       }
