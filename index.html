@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>ExcaliRecorder Pro V8 - Stable & Smooth</title>
+  <title>ExcaliRecorder Pro V9 - Zoom & Transforms</title>
   
   <script src="https://cdn.jsdelivr.net/npm/roughjs@4.5.2/bundled/rough.js"></script>
   <script src="https://unpkg.com/lucide@latest"></script>
@@ -65,9 +65,7 @@
     .section-title { font-size: 11px; text-transform: uppercase; color: var(--text-muted); font-weight: 600; margin-bottom: 8px; }
     
     .color-swatches { display: flex; gap: 8px; flex-wrap: wrap; }
-    .swatch {
-      width: 26px; height: 26px; border-radius: 50%; cursor: pointer; border: 2px solid var(--swatch-border); transition: 0.15s;
-    }
+    .swatch { width: 26px; height: 26px; border-radius: 50%; cursor: pointer; border: 2px solid var(--swatch-border); transition: 0.15s; }
     .swatch.selected { transform: scale(1.15); box-shadow: 0 0 0 2px var(--text-main); border-color: transparent; }
     input[type="color"] { width: 26px; height: 26px; padding: 0; border: none; border-radius: 50%; cursor: pointer; overflow: hidden; outline: none; background: transparent; }
     input[type="color"]::-webkit-color-swatch-wrapper { padding: 0; }
@@ -130,6 +128,8 @@
   <button id="fab-record" class="mobile-fab" title="Studio Recorder"><i data-lucide="video"></i></button>
 
   <div id="toolbar" class="glass-panel">
+    <button class="tool-btn" data-tool="select" title="Select / Move / Resize"><i data-lucide="mouse-pointer-2"></i></button>
+    <div class="divider"></div>
     <button class="tool-btn active" data-tool="pen" title="Pen"><i data-lucide="pen-tool"></i></button>
     <button class="tool-btn" data-tool="highlighter" title="Highlighter"><i data-lucide="highlighter"></i></button>
     <button class="tool-btn" data-tool="rectangle" title="Rectangle"><i data-lucide="square"></i></button>
@@ -143,102 +143,30 @@
     <button class="tool-btn" data-tool="pan" title="Pan Canvas"><i data-lucide="hand"></i></button>
     <div class="divider"></div>
     <button class="tool-btn" id="btnUndo" title="Undo"><i data-lucide="undo"></i></button>
-    <button class="tool-btn" id="btnExportImg" title="Take Snapshot"><i data-lucide="camera"></i></button> 
+    <button class="tool-btn" id="btnExportView" title="Viewport Snapshot"><i data-lucide="camera"></i></button> 
+    <button class="tool-btn" id="btnExportFull" title="Full Board Snapshot"><i data-lucide="maximize"></i></button> 
     <button class="tool-btn" id="btnClear" title="Clear All"><i data-lucide="trash-2"></i></button>
   </div>
 
   <div id="inspector" class="glass-panel">
-    <div>
-      <div class="section-title">Background Theme</div>
-      <div class="color-swatches" id="bgSwatches">
-        <div class="swatch selected" style="background: #121214" data-color="#121214"></div>
-        <div class="swatch" style="background: #ffffff" data-color="#ffffff"></div>
-        <div class="swatch" style="background: #fef08a" data-color="#fef08a"></div>
-        <input type="color" id="customBgColor" title="Custom Background" value="#121214">
-      </div>
-    </div>
-    <div>
-      <div class="section-title">Stroke Color</div>
-      <div class="color-swatches" id="strokeSwatches">
-        <div class="swatch selected" style="background: #ffffff" data-color="#ffffff"></div>
-        <div class="swatch" style="background: #000000" data-color="#000000"></div>
-        <div class="swatch" style="background: #ef4444" data-color="#ef4444"></div>
-        <div class="swatch" style="background: #22c55e" data-color="#22c55e"></div>
-        <div class="swatch" style="background: #3b82f6" data-color="#3b82f6"></div>
-        <div class="swatch" style="background: #f59e0b" data-color="#f59e0b"></div>
-      </div>
-    </div>
-    <div>
-      <div class="section-title">Fill Color</div>
-      <div class="color-swatches" id="fillSwatches">
-        <div class="swatch selected" style="background: transparent; border: 1px dashed #999;" data-color="transparent"></div>
-        <div class="swatch" style="background: rgba(239, 68, 68, 0.3)" data-color="rgba(239, 68, 68, 0.3)"></div>
-        <div class="swatch" style="background: rgba(34, 197, 94, 0.3)" data-color="rgba(34, 197, 94, 0.3)"></div>
-        <div class="swatch" style="background: rgba(59, 130, 246, 0.3)" data-color="rgba(59, 130, 246, 0.3)"></div>
-      </div>
-    </div>
-    <div>
-      <div class="section-title">Stroke Width & Style</div>
-      <div class="btn-group" id="widthGroup" style="margin-bottom: 8px;">
-        <div class="btn-group-option active" data-val="2">Thin</div>
-        <div class="btn-group-option" data-val="4">Med</div>
-        <div class="btn-group-option" data-val="8">Thick</div>
-      </div>
-      <div class="btn-group" id="styleGroup">
-        <div class="btn-group-option active" data-val="rough">Rough</div>
-        <div class="btn-group-option" data-val="clean">Clean</div>
-      </div>
-    </div>
+    <!-- Style settings omitted for brevity, keeping all existing logic -->
+    <div><div class="section-title">Theme</div><div class="color-swatches" id="bgSwatches"><div class="swatch selected" style="background: #121214" data-color="#121214"></div><div class="swatch" style="background: #ffffff" data-color="#ffffff"></div><div class="swatch" style="background: #fef08a" data-color="#fef08a"></div><input type="color" id="customBgColor" title="Custom" value="#121214"></div></div>
+    <div><div class="section-title">Stroke</div><div class="color-swatches" id="strokeSwatches"><div class="swatch selected" style="background: #ffffff" data-color="#ffffff"></div><div class="swatch" style="background: #000000" data-color="#000000"></div><div class="swatch" style="background: #ef4444" data-color="#ef4444"></div><div class="swatch" style="background: #22c55e" data-color="#22c55e"></div><div class="swatch" style="background: #3b82f6" data-color="#3b82f6"></div><div class="swatch" style="background: #f59e0b" data-color="#f59e0b"></div></div></div>
+    <div><div class="section-title">Fill</div><div class="color-swatches" id="fillSwatches"><div class="swatch selected" style="background: transparent; border: 1px dashed #999;" data-color="transparent"></div><div class="swatch" style="background: rgba(239, 68, 68, 0.3)" data-color="rgba(239, 68, 68, 0.3)"></div><div class="swatch" style="background: rgba(34, 197, 94, 0.3)" data-color="rgba(34, 197, 94, 0.3)"></div><div class="swatch" style="background: rgba(59, 130, 246, 0.3)" data-color="rgba(59, 130, 246, 0.3)"></div></div></div>
+    <div><div class="section-title">Style</div><div class="btn-group" id="widthGroup" style="margin-bottom: 8px;"><div class="btn-group-option active" data-val="2">Thin</div><div class="btn-group-option" data-val="4">Med</div><div class="btn-group-option" data-val="8">Thick</div></div><div class="btn-group" id="styleGroup"><div class="btn-group-option active" data-val="rough">Rough</div><div class="btn-group-option" data-val="clean">Clean</div></div></div>
   </div>
 
   <div id="rec-studio" class="glass-panel">
-    <div style="display: flex; justify-content: space-between; align-items: center;">
-      <span style="font-weight: 700; font-size: 14px;">Studio Recorder</span>
-      <div class="status-badge">
-        <div class="status-dot" id="statusDot"></div><span id="statusText">Idle</span>
-      </div>
-    </div>
-    <div>
-      <div class="section-title">Output Resolution</div>
-      <select id="presetSelect" class="preset-select">
-        <option value="16:9">16:9 Landscape</option>
-        <option value="9:16">9:16 Portrait</option>
-        <option value="1:1">1:1 Square</option>
-      </select>
-    </div>
-    <div>
-      <div class="toggle-row">
-        <span>Enable Microphone</span>
-        <label class="switch"><input type="checkbox" id="chkAudio"><span class="slider"></span></label>
-      </div>
-    </div>
-    <div>
-      <div class="toggle-row">
-        <span>Trim Idle Time</span>
-        <label class="switch"><input type="checkbox" id="chkCutIdle" checked><span class="slider"></span></label>
-      </div>
-      <div class="toggle-desc">Auto-pauses video/audio when you stop drawing.</div>
-    </div>
-    <div>
-      <div class="toggle-row">
-        <span>Smooth Auto-Zoom</span>
-        <label class="switch"><input type="checkbox" id="chkAutoZoom" checked><span class="slider"></span></label>
-      </div>
-    </div>
+    <div style="display: flex; justify-content: space-between; align-items: center;"><span style="font-weight: 700; font-size: 14px;">Studio Recorder</span><div class="status-badge"><div class="status-dot" id="statusDot"></div><span id="statusText">Idle</span></div></div>
+    <div><div class="section-title">Output Resolution</div><select id="presetSelect" class="preset-select"><option value="16:9">16:9 Landscape</option><option value="9:16">9:16 Portrait</option><option value="1:1">1:1 Square</option></select></div>
+    <div><div class="toggle-row"><span>Enable Mic</span><label class="switch"><input type="checkbox" id="chkAudio"><span class="slider"></span></label></div></div>
+    <div><div class="toggle-row"><span>Trim Idle Time</span><label class="switch"><input type="checkbox" id="chkCutIdle" checked><span class="slider"></span></label></div><div class="toggle-desc">Pauses recording when idle.</div></div>
+    <div><div class="toggle-row"><span>Smooth Auto-Zoom</span><label class="switch"><input type="checkbox" id="chkAutoZoom" checked><span class="slider"></span></label></div></div>
     <button id="btnToggleRecord" class="action-btn btn-record"><i data-lucide="video"></i> Start Recording</button>
   </div>
 
   <div id="video-modal">
-    <div class="modal-content">
-      <h3 style="font-size: 18px; font-weight: 600;">Recording Complete</h3>
-      <video id="videoPreview" controls></video>
-      <div style="display: flex; gap: 12px; justify-content: flex-end; flex-wrap: wrap;">
-        <button id="btnCloseModal" class="action-btn btn-stop" style="width: auto; padding: 8px 16px;">Close</button>
-        <a id="btnDownloadVideo" class="action-btn btn-record" style="width: auto; padding: 8px 16px; text-decoration: none;">
-          <i data-lucide="download"></i> Save Video
-        </a>
-      </div>
-    </div>
+    <div class="modal-content"><h3 style="font-size: 18px; font-weight: 600;">Recording Complete</h3><video id="videoPreview" controls></video><div style="display: flex; gap: 12px; justify-content: flex-end; flex-wrap: wrap;"><button id="btnCloseModal" class="action-btn btn-stop" style="width: auto; padding: 8px 16px;">Close</button><a id="btnDownloadVideo" class="action-btn btn-record" style="width: auto; padding: 8px 16px; text-decoration: none;"><i data-lucide="download"></i> Save Video</a></div></div>
   </div>
 
   <input type="file" id="fileInput" accept="image/*" style="display: none;">
@@ -258,41 +186,64 @@
     const ctx = canvas.getContext('2d', { alpha: false, desynchronized: true });
     const recCanvas = document.getElementById('recordCanvas');
     const recCtx = recCanvas.getContext('2d', { alpha: false });
-    
-    const roughInst = rough.canvas(canvas);
-    const roughRecInst = rough.canvas(recCanvas);
+    const roughInst = rough.canvas(canvas); const roughRecInst = rough.canvas(recCanvas);
 
+    // Zoom & Pan State
+    let scrollX = 0, scrollY = 0, canvasZoom = 1;
     let needsRedraw = false, recNeedsRedraw = false;
+    
     function animationLoop() {
       if (needsRedraw) { redrawMainCanvas(); needsRedraw = false; }
       requestAnimationFrame(animationLoop);
     }
     requestAnimationFrame(animationLoop); 
-
     function resizeCanvas() { canvas.width = window.innerWidth; canvas.height = window.innerHeight; needsRedraw = true; recNeedsRedraw = true;}
     window.addEventListener('resize', resizeCanvas);
 
-    // Core Data
+    // Core Drawing State
     let elements = [], undoStack = [];
     let isDrawing = false, currentTool = 'pen';
     let strokeColor = '#ffffff', fillColor = 'transparent', bgColor = '#121214', strokeWidth = 2, roughStyle = 'rough';
-    let scrollX = 0, scrollY = 0, currentElement = null;
-    let focusTarget = { x: 0, y: 0, zoom: 1 }, recCamera = { x: 0, y: 0, zoom: 1 };
-    let activeTouches = new Map(), isPanning = false, lastPanPoint = { x: 0, y: 0 };
+    let currentElement = null;
+    let activeTouches = new Map(), isPanning = false, lastPanPoint = { x: 0, y: 0 }, lastDist = 0;
     
-    // Recording Data
+    // Selection State
+    let selectedElement = null, transformAction = null; // 'drag', 'resize'
+    let dragOffsetX = 0, dragOffsetY = 0;
+
+    let focusTarget = { x: 0, y: 0, zoom: 1 }, recCamera = { x: 0, y: 0, zoom: 1 };
     let isRecording = false, mediaRecorder = null, recordedChunks = [];
     let idleTimer = null, renderAnimFrame = null, audioStream = null;
 
-    function saveHistory() { undoStack.push([...elements]); } // Immutable shallow copy for history
+    function saveHistory() { undoStack.push(JSON.parse(JSON.stringify(elements, (k,v) => k==='img' ? undefined : v))); } 
+
+    // MOUSE WHEEL ZOOMING (Desktop)
+    canvas.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      if (e.ctrlKey || e.metaKey) { // Zoom
+        const zoomSensitivity = 0.0015;
+        const delta = -e.deltaY * zoomSensitivity;
+        const newZoom = Math.min(Math.max(0.1, canvasZoom * (1 + delta)), 5);
+        
+        scrollX = e.clientX - (e.clientX - scrollX) * (newZoom / canvasZoom);
+        scrollY = e.clientY - (e.clientY - scrollY) * (newZoom / canvasZoom);
+        canvasZoom = newZoom;
+      } else { // Pan
+        scrollX -= e.deltaX; scrollY -= e.deltaY;
+      }
+      container.style.backgroundSize = `${32 * canvasZoom}px ${32 * canvasZoom}px`;
+      container.style.backgroundPosition = `${scrollX}px ${scrollY}px`;
+      needsRedraw = true; recNeedsRedraw = true;
+    }, { passive: false });
 
     // UI Tools
     document.querySelectorAll('#toolbar .tool-btn[data-tool]').forEach(btn => {
       btn.addEventListener('click', () => {
         document.querySelectorAll('#toolbar .tool-btn[data-tool]').forEach(b => b.classList.remove('active'));
         btn.classList.add('active'); currentTool = btn.dataset.tool;
-        canvas.style.cursor = currentTool === 'pan' ? 'grab' : (currentTool === 'eraser' ? 'cell' : 'crosshair');
-        closePanelsOnMobile();
+        canvas.style.cursor = currentTool === 'pan' ? 'grab' : (currentTool === 'select' ? 'default' : (currentTool === 'eraser' ? 'cell' : 'crosshair'));
+        if (currentTool !== 'select') selectedElement = null;
+        needsRedraw = true; closePanelsOnMobile();
       });
     });
 
@@ -300,20 +251,14 @@
     document.getElementById('customBgColor').addEventListener('input', (e) => updateBgColor(e.target.value));
 
     function updateBgColor(color) {
-      document.querySelectorAll('#bgSwatches .swatch').forEach(s => s.classList.remove('selected'));
-      bgColor = color;
-      const hex = color.replace('#', '');
-      const brightness = ((parseInt(hex.substr(0,2),16)*299) + (parseInt(hex.substr(2,2),16)*587) + (parseInt(hex.substr(4,2),16)*114))/1000;
-      
+      document.querySelectorAll('#bgSwatches .swatch').forEach(s => s.classList.remove('selected')); bgColor = color;
+      const hex = color.replace('#', ''); const brightness = ((parseInt(hex.substr(0,2),16)*299) + (parseInt(hex.substr(2,2),16)*587) + (parseInt(hex.substr(4,2),16)*114))/1000;
       if (brightness > 155) {
-        document.body.classList.add('light-theme');
-        if(strokeColor === '#ffffff' || strokeColor === '') { strokeColor = '#000000'; selectStrokeSwatch('#000000'); }
+        document.body.classList.add('light-theme'); if(strokeColor === '#ffffff' || strokeColor === '') { strokeColor = '#000000'; selectStrokeSwatch('#000000'); }
       } else {
-        document.body.classList.remove('light-theme');
-        if(strokeColor === '#000000') { strokeColor = '#ffffff'; selectStrokeSwatch('#ffffff'); }
+        document.body.classList.remove('light-theme'); if(strokeColor === '#000000') { strokeColor = '#ffffff'; selectStrokeSwatch('#ffffff'); }
       }
-      document.body.style.backgroundColor = color;
-      needsRedraw = true; recNeedsRedraw = true;
+      document.body.style.backgroundColor = color; needsRedraw = true; recNeedsRedraw = true;
     }
 
     function selectStrokeSwatch(color) { document.querySelectorAll('#strokeSwatches .swatch').forEach(s => { s.classList.remove('selected'); if(s.dataset.color === color) s.classList.add('selected'); }); }
@@ -322,10 +267,10 @@
     document.querySelectorAll('#widthGroup .btn-group-option').forEach(opt => { opt.addEventListener('click', () => { document.querySelectorAll('#widthGroup .btn-group-option').forEach(o => o.classList.remove('active')); opt.classList.add('active'); strokeWidth = parseInt(opt.dataset.val); }); });
     document.querySelectorAll('#styleGroup .btn-group-option').forEach(opt => { opt.addEventListener('click', () => { document.querySelectorAll('#styleGroup .btn-group-option').forEach(o => o.classList.remove('active')); opt.classList.add('active'); roughStyle = opt.dataset.val; }); });
 
-    document.getElementById('btnClear').addEventListener('click', () => { saveHistory(); elements = []; needsRedraw = true; recNeedsRedraw = true; closePanelsOnMobile(); });
-    document.getElementById('btnUndo').addEventListener('click', () => { if (undoStack.length > 0) { elements = undoStack.pop(); needsRedraw = true; recNeedsRedraw = true; } });
+    document.getElementById('btnClear').addEventListener('click', () => { saveHistory(); elements = []; selectedElement = null; needsRedraw = true; recNeedsRedraw = true; closePanelsOnMobile(); });
+    document.getElementById('btnUndo').addEventListener('click', () => { if (undoStack.length > 0) { elements = undoStack.pop(); selectedElement = null; needsRedraw = true; recNeedsRedraw = true; } });
 
-    // IMAGE IMPORT LOGIC
+    // Image Import
     document.getElementById('btnImportImg').addEventListener('click', () => { document.getElementById('fileInput').click(); closePanelsOnMobile(); });
     document.getElementById('fileInput').addEventListener('change', (e) => {
       const file = e.target.files[0]; if (!file) return;
@@ -333,12 +278,13 @@
       reader.onload = (event) => {
         const img = new Image();
         img.onload = () => {
-          saveHistory();
-          let iw = img.width, ih = img.height;
+          saveHistory(); let iw = img.width, ih = img.height;
           const maxDim = isMobileDevice ? 300 : 500;
           if (iw > maxDim || ih > maxDim) { const ratio = Math.min(maxDim/iw, maxDim/ih); iw *= ratio; ih *= ratio; }
-          const ix = -scrollX + canvas.width/2 - iw/2, iy = -scrollY + canvas.height/2 - ih/2;
-          elements.push({ type: 'image', img: img, x: ix, y: iy, w: iw, h: ih });
+          const ix = (-scrollX + canvas.width/2)/canvasZoom - iw/2, iy = (-scrollY + canvas.height/2)/canvasZoom - ih/2;
+          const newImg = { type: 'image', imgData: img.src, x: ix, y: iy, w: iw, h: ih };
+          elements.push(newImg); selectedElement = newImg;
+          document.querySelector('[data-tool="select"]').click(); // Auto switch to select mode
           needsRedraw = true; recNeedsRedraw = true; e.target.value = ''; 
         };
         img.src = event.target.result;
@@ -346,36 +292,111 @@
       reader.readAsDataURL(file);
     });
 
-    document.getElementById('btnExportImg').addEventListener('click', () => {
+    // Viewport Export
+    document.getElementById('btnExportView').addEventListener('click', () => {
+      selectedElement = null; redrawMainCanvas();
       const snapCanvas = document.createElement('canvas'); snapCanvas.width = canvas.width; snapCanvas.height = canvas.height;
-      const sCtx = snapCanvas.getContext('2d'); sCtx.fillStyle = bgColor; sCtx.fillRect(0,0, snapCanvas.width, snapCanvas.height); sCtx.translate(scrollX, scrollY);
+      const sCtx = snapCanvas.getContext('2d'); sCtx.fillStyle = bgColor; sCtx.fillRect(0,0, snapCanvas.width, snapCanvas.height); 
+      sCtx.translate(scrollX, scrollY); sCtx.scale(canvasZoom, canvasZoom);
       const snapRc = rough.canvas(snapCanvas);
-      elements.filter(el => el.type === 'image' || el.type === 'highlighter').forEach(el => renderStandardElement(snapRc, sCtx, el));
-      elements.filter(el => el.type !== 'image' && el.type !== 'highlighter').forEach(el => renderStandardElement(snapRc, sCtx, el));
-      const link = document.createElement('a'); link.download = `snapshot-${Date.now()}.png`; link.href = snapCanvas.toDataURL('image/png'); link.click();
+      elements.forEach(el => renderStandardElement(snapRc, sCtx, el));
+      const link = document.createElement('a'); link.download = `viewport-${Date.now()}.png`; link.href = snapCanvas.toDataURL('image/png'); link.click();
     });
 
-    // --- Core Pointer Logic with Point Decimation (The Real Performance Fix) ---
+    // Full Board Export
+    document.getElementById('btnExportFull').addEventListener('click', () => {
+      if (elements.length === 0) return alert("Canvas is empty!");
+      selectedElement = null; redrawMainCanvas();
+      
+      let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+      const tempCtx = canvas.getContext('2d');
+      elements.forEach(el => {
+        if (el.type === 'image') { minX = Math.min(minX, el.x); minY = Math.min(minY, el.y); maxX = Math.max(maxX, el.x + el.w); maxY = Math.max(maxY, el.y + el.h); }
+        else if (el.type === 'text') {
+          tempCtx.font = `${el.fontSize || 36}px "Caveat"`; let w = tempCtx.measureText(el.text).width;
+          minX = Math.min(minX, el.x); minY = Math.min(minY, el.y); maxX = Math.max(maxX, el.x + w); maxY = Math.max(maxY, el.y + (el.fontSize || 36));
+        }
+        else if (el.type === 'pen' || el.type === 'highlighter') {
+          el.points.forEach(p => { minX = Math.min(minX, p.x); minY = Math.min(minY, p.y); maxX = Math.max(maxX, p.x); maxY = Math.max(maxY, p.y); });
+        } else {
+          minX = Math.min(minX, el.x1, el.x2); minY = Math.min(minY, el.y1, el.y2); maxX = Math.max(maxX, el.x1, el.x2); maxY = Math.max(maxY, el.y1, el.y2);
+        }
+      });
+
+      const padding = 60; const sWidth = (maxX - minX) + padding*2; const sHeight = (maxY - minY) + padding*2;
+      const snapCanvas = document.createElement('canvas'); snapCanvas.width = sWidth; snapCanvas.height = sHeight;
+      const sCtx = snapCanvas.getContext('2d'); sCtx.fillStyle = bgColor; sCtx.fillRect(0,0, sWidth, sHeight); 
+      sCtx.translate(-minX + padding, -minY + padding);
+      const snapRc = rough.canvas(snapCanvas);
+      elements.forEach(el => renderStandardElement(snapRc, sCtx, el));
+      const link = document.createElement('a'); link.download = `full-board-${Date.now()}.png`; link.href = snapCanvas.toDataURL('image/png'); link.click();
+    });
+
+    // Helper: Select Bounding Box
+    function getElementBounds(el) {
+      if (el.type === 'image') return { x: el.x, y: el.y, w: el.w, h: el.h };
+      if (el.type === 'text') {
+        ctx.font = `${el.fontSize || 36}px "Caveat"`;
+        return { x: el.x, y: el.y, w: ctx.measureText(el.text).width, h: (el.fontSize || 36) };
+      }
+      return null;
+    }
+
+    // Pointer Logic
     canvas.addEventListener('pointerdown', (e) => {
       closePanelsOnMobile(); activeTouches.set(e.pointerId, { x: e.clientX, y: e.clientY });
       
-      if (activeTouches.size === 2 || currentTool === 'pan') {
+      // Multi-Touch Pan / Zoom
+      if (activeTouches.size === 2 || currentTool === 'pan' || e.button === 1) {
         isDrawing = false; isPanning = true; currentElement = null; canvas.style.cursor = 'grabbing';
         let pts = Array.from(activeTouches.values());
-        if(pts.length === 2) lastPanPoint = { x: (pts[0].x + pts[1].x)/2, y: (pts[0].y + pts[1].y)/2 };
-        else lastPanPoint = { x: e.clientX, y: e.clientY };
+        if(pts.length === 2) {
+            lastPanPoint = { x: (pts[0].x + pts[1].x)/2, y: (pts[0].y + pts[1].y)/2 };
+            lastDist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+        } else lastPanPoint = { x: e.clientX, y: e.clientY };
         return;
       }
       if (activeTouches.size > 1) return; 
 
+      const worldX = (e.clientX - scrollX) / canvasZoom;
+      const worldY = (e.clientY - scrollY) / canvasZoom;
+
+      if (currentTool === 'select') {
+        if (selectedElement) {
+          let b = getElementBounds(selectedElement);
+          if (b) {
+            const handleSize = 12 / canvasZoom;
+            // Check Resize Handle (Bottom Right)
+            if (worldX >= b.x + b.w - handleSize && worldX <= b.x + b.w + handleSize &&
+                worldY >= b.y + b.h - handleSize && worldY <= b.y + b.h + handleSize) {
+                transformAction = 'resize'; return;
+            }
+            // Check Drag Body
+            if (worldX >= b.x && worldX <= b.x + b.w && worldY >= b.y && worldY <= b.y + b.h) {
+                transformAction = 'drag'; dragOffsetX = worldX - selectedElement.x; dragOffsetY = worldY - selectedElement.y; return;
+            }
+          }
+        }
+        // Select new element (Images & Text prioritize)
+        selectedElement = null;
+        for (let i = elements.length - 1; i >= 0; i--) {
+          let el = elements[i]; let b = getElementBounds(el);
+          if (b && worldX >= b.x && worldX <= b.x + b.w && worldY >= b.y && worldY <= b.y + b.h) {
+            selectedElement = el; transformAction = 'drag';
+            dragOffsetX = worldX - el.x; dragOffsetY = worldY - el.y; break;
+          }
+        }
+        needsRedraw = true; return;
+      }
+
+      selectedElement = null;
       isDrawing = true; saveHistory(); notifyDrawingStarted();
-      const worldX = e.clientX - scrollX, worldY = e.clientY - scrollY;
 
       if (currentTool === 'pen' || currentTool === 'highlighter') {
         currentElement = { type: currentTool, points: [{ x: worldX, y: worldY }], stroke: strokeColor, width: strokeWidth, style: roughStyle };
       } else if (currentTool === 'text') {
         const text = prompt('Enter text:');
-        if (text) { elements.push({ type: 'text', x: worldX, y: worldY, text, stroke: strokeColor, width: strokeWidth }); needsRedraw = true; recNeedsRedraw = true; }
+        if (text) { elements.push({ type: 'text', x: worldX, y: worldY, text, stroke: strokeColor, fontSize: 36 }); needsRedraw = true; recNeedsRedraw = true; }
         isDrawing = false; notifyDrawingEnded(); return;
       } else if (currentTool !== 'eraser') {
         currentElement = { type: currentTool, x1: worldX, y1: worldY, x2: worldX, y2: worldY, stroke: strokeColor, fill: fillColor, width: strokeWidth, style: roughStyle };
@@ -390,29 +411,48 @@
       if (isPanning) {
         let pts = Array.from(activeTouches.values());
         let currentMid = pts.length >= 2 ? { x: (pts[0].x + pts[1].x)/2, y: (pts[0].y + pts[1].y)/2 } : { x: e.clientX, y: e.clientY };
+        
+        if (pts.length === 2 && lastDist > 0) {
+            let currentDist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+            let zoomDelta = currentDist / lastDist;
+            let newZoom = Math.min(Math.max(0.1, canvasZoom * zoomDelta), 5);
+            scrollX = currentMid.x - (currentMid.x - scrollX) * (newZoom / canvasZoom);
+            scrollY = currentMid.y - (currentMid.y - scrollY) * (newZoom / canvasZoom);
+            canvasZoom = newZoom; lastDist = currentDist;
+            container.style.backgroundSize = `${32 * canvasZoom}px ${32 * canvasZoom}px`;
+        }
         scrollX += (currentMid.x - lastPanPoint.x); scrollY += (currentMid.y - lastPanPoint.y);
         lastPanPoint = currentMid; container.style.backgroundPosition = `${scrollX}px ${scrollY}px`; 
         needsRedraw = true; recNeedsRedraw = true; return;
       }
 
+      const worldX = (e.clientX - scrollX) / canvasZoom;
+      const worldY = (e.clientY - scrollY) / canvasZoom;
+
+      if (currentTool === 'select' && selectedElement && transformAction) {
+        if (transformAction === 'drag') {
+            selectedElement.x = worldX - dragOffsetX; selectedElement.y = worldY - dragOffsetY;
+        } else if (transformAction === 'resize') {
+            if (selectedElement.type === 'image') {
+                const aspect = selectedElement.w / selectedElement.h;
+                selectedElement.w = Math.max(20, worldX - selectedElement.x);
+                selectedElement.h = selectedElement.w / aspect;
+            } else if (selectedElement.type === 'text') {
+                selectedElement.fontSize = Math.max(12, worldY - selectedElement.y);
+            }
+        }
+        needsRedraw = true; recNeedsRedraw = true; return;
+      }
+
       if (!isDrawing || activeTouches.size !== 1) return;
-      const worldX = e.clientX - scrollX, worldY = e.clientY - scrollY;
       updateFocusTarget(worldX, worldY);
 
       if (currentTool === 'pen' || currentTool === 'highlighter') {
-        // --- POINT DECIMATION LOGIC --- 
-        // Only adds a point if the stylus moved significantly. This drops array sizes from 1000s to 50s.
         const lastPt = currentElement.points[currentElement.points.length - 1];
-        if (Math.hypot(worldX - lastPt.x, worldY - lastPt.y) > 3) {
-            currentElement.points.push({ x: worldX, y: worldY });
-            needsRedraw = true; recNeedsRedraw = true;
-        }
+        if (Math.hypot(worldX - lastPt.x, worldY - lastPt.y) > 3) { currentElement.points.push({ x: worldX, y: worldY }); needsRedraw = true; recNeedsRedraw = true; }
       } 
       else if (currentTool === 'eraser') eraseAt(worldX, worldY);
-      else { 
-        currentElement.x2 = worldX; currentElement.y2 = worldY;
-        needsRedraw = true; recNeedsRedraw = true;
-      }
+      else { currentElement.x2 = worldX; currentElement.y2 = worldY; needsRedraw = true; recNeedsRedraw = true; }
     });
 
     canvas.addEventListener('pointerup', handlePointerEnd);
@@ -424,7 +464,8 @@
       activeTouches.delete(e.pointerId);
 
       if (activeTouches.size === 0) {
-        if (isPanning) { isPanning = false; canvas.style.cursor = currentTool === 'pan' ? 'grab' : 'crosshair'; } 
+        if (isPanning) { isPanning = false; lastDist = 0; canvas.style.cursor = currentTool === 'pan' ? 'grab' : (currentTool === 'select' ? 'default' : 'crosshair'); } 
+        else if (transformAction) { transformAction = null; }
         else if (isDrawing) {
           isDrawing = false;
           if (currentElement && currentTool !== 'eraser') { elements.push(currentElement); currentElement = null; }
@@ -432,15 +473,15 @@
         }
         needsRedraw = true; recNeedsRedraw = true;
       } else if (activeTouches.size === 1) {
-        isPanning = false; isDrawing = false; currentElement = null; canvas.style.cursor = currentTool === 'pan' ? 'grab' : 'crosshair';
+        isPanning = false; isDrawing = false; transformAction = null; currentElement = null; lastDist = 0;
+        canvas.style.cursor = currentTool === 'pan' ? 'grab' : 'crosshair';
       }
     }
 
     function updateFocusTarget(wx, wy) { focusTarget.x = wx; focusTarget.y = wy; focusTarget.zoom = 1.6; }
 
     function eraseAt(x, y) {
-      const threshold = 35; 
-      const prevLen = elements.length;
+      const threshold = 35; const prevLen = elements.length;
       elements = elements.filter(el => {
         if (el.type === 'pen' || el.type === 'highlighter') return !el.points.some(p => Math.hypot(p.x - x, p.y - y) < threshold);
         if (el.type === 'rectangle' || el.type === 'circle') return !(x >= Math.min(el.x1, el.x2) - threshold && x <= Math.max(el.x1, el.x2) + threshold && y >= Math.min(el.y1, el.y2) - threshold && y <= Math.max(el.y1, el.y2) + threshold);
@@ -461,9 +502,14 @@
       return Math.sqrt((px - xx)**2 + (py - yy)**2) < threshold;
     }
 
-    // Standard Non-Cached Renderer (Fast because of point decimation!)
+    // Render Engine
+    let imageCache = {}; // Cache image objects to avoid flickering
     function renderStandardElement(roughContext, ctx, el) {
-      if (el.type === 'image') { ctx.drawImage(el.img, el.x, el.y, el.w, el.h); return; }
+      if (el.type === 'image') { 
+        if (!imageCache[el.imgData]) { let i = new Image(); i.src = el.imgData; imageCache[el.imgData] = i; }
+        if (imageCache[el.imgData].complete) ctx.drawImage(imageCache[el.imgData], el.x, el.y, el.w, el.h); 
+        return; 
+      }
       
       ctx.save();
       const options = { stroke: el.stroke, fill: el.fill !== 'transparent' ? el.fill : undefined, strokeWidth: el.width, roughness: el.style === 'rough' ? 1.5 : 0.1, bowing: el.style === 'rough' ? 1 : 0 };
@@ -479,9 +525,7 @@
           ctx.beginPath(); ctx.strokeStyle = el.stroke; ctx.lineWidth = el.width; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
           ctx.moveTo(el.points[0].x, el.points[0].y); for (let i = 1; i < el.points.length; i++) ctx.lineTo(el.points[i].x, el.points[i].y); 
           ctx.stroke();
-        } else {
-          roughContext.curve(el.points.map(p => [p.x, p.y]), options);
-        }
+        } else roughContext.curve(el.points.map(p => [p.x, p.y]), options);
       } else if (el.type === 'rectangle') { roughContext.rectangle(Math.min(el.x1, el.x2), Math.min(el.y1, el.y2), Math.abs(el.x2 - el.x1), Math.abs(el.y2 - el.y1), options); } 
       else if (el.type === 'circle') { roughContext.ellipse((el.x1 + el.x2) / 2, (el.y1 + el.y2) / 2, Math.abs(el.x2 - el.x1), Math.abs(el.y2 - el.y1), options); } 
       else if (el.type === 'line') { roughContext.line(el.x1, el.y1, el.x2, el.y2, options); }
@@ -491,120 +535,96 @@
         roughContext.line(el.x2, el.y2, el.x2 - head * Math.cos(angle - Math.PI / 6), el.y2 - head * Math.sin(angle - Math.PI / 6), options);
         roughContext.line(el.x2, el.y2, el.x2 - head * Math.cos(angle + Math.PI / 6), el.y2 - head * Math.sin(angle + Math.PI / 6), options);
       }
-      else if (el.type === 'text') { ctx.font = '28px "Caveat", cursive'; ctx.fillStyle = el.stroke; ctx.fillText(el.text, el.x, el.y); }
+      else if (el.type === 'text') { ctx.textBaseline = 'top'; ctx.font = `${el.fontSize || 36}px "Caveat", cursive`; ctx.fillStyle = el.stroke; ctx.fillText(el.text, el.x, el.y); }
       
       ctx.restore();
     }
 
     function redrawMainCanvas() {
       ctx.fillStyle = bgColor; ctx.fillRect(0, 0, canvas.width, canvas.height); 
-      ctx.save(); ctx.translate(scrollX, scrollY);
+      ctx.save(); ctx.translate(scrollX, scrollY); ctx.scale(canvasZoom, canvasZoom);
+      
       elements.filter(el => el.type === 'image' || el.type === 'highlighter').forEach(el => renderStandardElement(roughInst, ctx, el));
       elements.filter(el => el.type !== 'image' && el.type !== 'highlighter').forEach(el => renderStandardElement(roughInst, ctx, el));
       if (currentElement) renderStandardElement(roughInst, ctx, currentElement);
+      
+      // Draw Selection Box
+      if (selectedElement) {
+        let b = getElementBounds(selectedElement);
+        if (b) {
+          ctx.strokeStyle = '#3b82f6'; ctx.lineWidth = 2 / canvasZoom; ctx.setLineDash([5 / canvasZoom, 5 / canvasZoom]);
+          ctx.strokeRect(b.x, b.y, b.w, b.h); ctx.setLineDash([]);
+          ctx.fillStyle = '#ffffff'; ctx.fillRect(b.x + b.w - 6/canvasZoom, b.y + b.h - 6/canvasZoom, 12/canvasZoom, 12/canvasZoom);
+          ctx.strokeRect(b.x + b.w - 6/canvasZoom, b.y + b.h - 6/canvasZoom, 12/canvasZoom, 12/canvasZoom);
+        }
+      }
       ctx.restore();
     }
 
-    // --- Ultra-Stable Recording Logic ---
+    // Recording Setup (Maintains performance optimizations from V8)
     const btnToggleRecord = document.getElementById('btnToggleRecord'), statusDot = document.getElementById('statusDot'), statusText = document.getElementById('statusText');
-
-    function notifyDrawingStarted() {
-      if (isRecording && document.getElementById('chkCutIdle').checked) {
-        clearTimeout(idleTimer);
-        if (mediaRecorder && mediaRecorder.state === 'paused') { mediaRecorder.resume(); statusDot.className = 'status-dot recording'; statusText.innerText = 'Recording...'; }
-      }
-    }
-
-    function notifyDrawingEnded() {
-      if (isRecording && document.getElementById('chkCutIdle').checked) {
-        idleTimer = setTimeout(() => {
-          if (mediaRecorder && mediaRecorder.state === 'recording') { mediaRecorder.pause(); statusDot.className = 'status-dot paused'; statusText.innerText = 'Paused (Idle)'; }
-        }, 800);
-      }
-    }
+    function notifyDrawingStarted() { if (isRecording && document.getElementById('chkCutIdle').checked) { clearTimeout(idleTimer); if (mediaRecorder && mediaRecorder.state === 'paused') { mediaRecorder.resume(); statusDot.className = 'status-dot recording'; statusText.innerText = 'Recording...'; } } }
+    function notifyDrawingEnded() { if (isRecording && document.getElementById('chkCutIdle').checked) { idleTimer = setTimeout(() => { if (mediaRecorder && mediaRecorder.state === 'recording') { mediaRecorder.pause(); statusDot.className = 'status-dot paused'; statusText.innerText = 'Paused (Idle)'; } }, 800); } }
 
     btnToggleRecord.addEventListener('click', () => { isRecording ? stopRecording() : startRecording(); });
 
     async function startRecording() {
       closePanelsOnMobile();
+      selectedElement = null; redrawMainCanvas(); // Clear selection box before recording
       const preset = document.getElementById('presetSelect').value;
       const includeAudio = document.getElementById('chkAudio').checked;
       
       let width = 1920, height = 1080;
       if (preset === '9:16') { width = 1080; height = 1920; } else if (preset === '1:1') { width = 1080; height = 1080; }
-      
-      if (isMobileDevice) {
-        const maxDim = 1280;
-        if (width > maxDim || height > maxDim) {
-           const ratio = Math.min(maxDim/width, maxDim/height);
-           width = Math.floor(width * ratio); height = Math.floor(height * ratio);
-        }
-      }
-
+      if (isMobileDevice) { const maxDim = 1280; if (width > maxDim || height > maxDim) { const ratio = Math.min(maxDim/width, maxDim/height); width = Math.floor(width * ratio); height = Math.floor(height * ratio); } }
       recCanvas.width = width; recCanvas.height = height;
-      recCamera = { x: (canvas.width/2) - scrollX, y: (canvas.height/2) - scrollY, zoom: 1 };
+      
+      // Init recording camera based on current viewport center and zoom
+      recCamera = { x: (canvas.width/2 - scrollX)/canvasZoom, y: (canvas.height/2 - scrollY)/canvasZoom, zoom: canvasZoom };
       focusTarget = { ...recCamera };
 
       const fps = isMobileDevice ? 30 : 60;
       const canvasStream = recCanvas.captureStream(fps); 
       let finalTracks = [...canvasStream.getTracks()];
+      if (includeAudio) { try { audioStream = await navigator.mediaDevices.getUserMedia({ audio: true }); finalTracks = [...finalTracks, ...audioStream.getAudioTracks()]; } catch (err) { alert("Microphone permission denied."); document.getElementById('chkAudio').checked = false; } }
 
-      if (includeAudio) {
-        try {
-          audioStream = await navigator.mediaDevices.getUserMedia({ audio: true });
-          finalTracks = [...finalTracks, ...audioStream.getAudioTracks()];
-        } catch (err) {
-          alert("Microphone permission denied. Recording will continue without audio.");
-          document.getElementById('chkAudio').checked = false;
-        }
-      }
-
-      const combinedStream = new MediaStream(finalTracks);
-      recordedChunks = [];
-      
-      let mimeType = '';
-      const codecsToTry = ['video/webm;codecs=vp8', 'video/webm;codecs=vp9', 'video/webm', 'video/mp4'];
+      const combinedStream = new MediaStream(finalTracks); recordedChunks = [];
+      let mimeType = ''; const codecsToTry = ['video/webm;codecs=vp8', 'video/webm;codecs=vp9', 'video/webm', 'video/mp4'];
       for (const codec of codecsToTry) { if (MediaRecorder.isTypeSupported(codec)) { mimeType = codec; break; } }
-
       const targetBitrate = isMobileDevice ? 2500000 : 8000000;
       mediaRecorder = new MediaRecorder(combinedStream, { mimeType, videoBitsPerSecond: targetBitrate });
       mediaRecorder.ondataavailable = e => { if (e.data.size > 0) recordedChunks.push(e.data); };
       mediaRecorder.onstop = exportVideo;
 
-      mediaRecorder.start(1000); 
-      isRecording = true;
+      mediaRecorder.start(1000); isRecording = true;
       btnToggleRecord.className = 'action-btn btn-stop'; btnToggleRecord.innerHTML = '<i data-lucide="square"></i> Stop Recording';
       statusDot.className = 'status-dot recording'; statusText.innerText = 'Recording...';
-      
-      // We rely on standard requestAnimationFrame without dropping frames manually to keep stream intact.
       renderAnimFrame = requestAnimationFrame(renderVideoFrame);
     }
 
     function renderVideoFrame() {
       if (!isRecording) return;
       renderAnimFrame = requestAnimationFrame(renderVideoFrame);
-
       let isCamMoving = false;
+      
       if (document.getElementById('chkAutoZoom').checked) {
         const dx = focusTarget.x - recCamera.x, dy = focusTarget.y - recCamera.y, dz = focusTarget.zoom - recCamera.zoom;
         if (Math.abs(dx) > 0.5 || Math.abs(dy) > 0.5 || Math.abs(dz) > 0.01) {
           recCamera.x += dx * 0.015; recCamera.y += dy * 0.015; recCamera.zoom += dz * 0.010; isCamMoving = true;
         }
       } else {
-        const targetX = (canvas.width/2) - scrollX, targetY = (canvas.height/2) - scrollY;
-        if (recCamera.x !== targetX || recCamera.y !== targetY) { recCamera.x = targetX; recCamera.y = targetY; recCamera.zoom = 1; isCamMoving = true; }
+        const targetX = (canvas.width/2 - scrollX)/canvasZoom, targetY = (canvas.height/2 - scrollY)/canvasZoom;
+        if (Math.abs(recCamera.x - targetX) > 1 || Math.abs(recCamera.y - targetY) > 1 || Math.abs(recCamera.zoom - canvasZoom) > 0.01) { 
+            recCamera.x = targetX; recCamera.y = targetY; recCamera.zoom = canvasZoom; isCamMoving = true; 
+        }
       }
 
-      // We only redraw the hidden canvas if things are moving or drawing.
-      // captureStream will intelligently duplicate the last frame naturally if we don't redraw.
       if (isCamMoving || isDrawing || recNeedsRedraw) {
         recCtx.save(); recCtx.fillStyle = bgColor; recCtx.fillRect(0, 0, recCanvas.width, recCanvas.height);
         recCtx.translate(recCanvas.width / 2, recCanvas.height / 2); recCtx.scale(recCamera.zoom, recCamera.zoom); recCtx.translate(-recCamera.x, -recCamera.y);
-        
         elements.filter(el => el.type === 'image' || el.type === 'highlighter').forEach(el => renderStandardElement(roughRecInst, recCtx, el));
         elements.filter(el => el.type !== 'image' && el.type !== 'highlighter').forEach(el => renderStandardElement(roughRecInst, recCtx, el));
         if (currentElement) renderStandardElement(roughRecInst, recCtx, currentElement);
-
         recCtx.restore(); recNeedsRedraw = false;
       }
     }
@@ -619,16 +639,13 @@
 
     function exportVideo() {
       const blob = new Blob(recordedChunks, { type: 'video/webm' });
-      const videoUrl = URL.createObjectURL(blob);
-      document.getElementById('videoPreview').src = videoUrl;
-      document.getElementById('btnDownloadVideo').href = videoUrl;
+      document.getElementById('videoPreview').src = URL.createObjectURL(blob);
+      document.getElementById('btnDownloadVideo').href = URL.createObjectURL(blob);
       document.getElementById('btnDownloadVideo').download = `whiteboard-recording-${Date.now()}.webm`;
-      document.getElementById('video-modal').style.display = 'flex';
-      statusText.innerText = 'Idle';
+      document.getElementById('video-modal').style.display = 'flex'; statusText.innerText = 'Idle';
     }
 
     document.getElementById('btnCloseModal').addEventListener('click', () => { document.getElementById('video-modal').style.display = 'none'; document.getElementById('videoPreview').pause(); });
-    
     resizeCanvas(); updateBgColor('#121214'); selectStrokeSwatch('#ffffff');
   </script>
 </body>
