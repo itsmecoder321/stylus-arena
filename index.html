@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>ExcaliRecorder Pro V9 - Zoom & Transforms</title>
+  <title>ExcaliRecorder Pro V9.1 - Exact Viewport Recording</title>
   
   <script src="https://cdn.jsdelivr.net/npm/roughjs@4.5.2/bundled/rough.js"></script>
   <script src="https://unpkg.com/lucide@latest"></script>
@@ -149,7 +149,6 @@
   </div>
 
   <div id="inspector" class="glass-panel">
-    <!-- Style settings omitted for brevity, keeping all existing logic -->
     <div><div class="section-title">Theme</div><div class="color-swatches" id="bgSwatches"><div class="swatch selected" style="background: #121214" data-color="#121214"></div><div class="swatch" style="background: #ffffff" data-color="#ffffff"></div><div class="swatch" style="background: #fef08a" data-color="#fef08a"></div><input type="color" id="customBgColor" title="Custom" value="#121214"></div></div>
     <div><div class="section-title">Stroke</div><div class="color-swatches" id="strokeSwatches"><div class="swatch selected" style="background: #ffffff" data-color="#ffffff"></div><div class="swatch" style="background: #000000" data-color="#000000"></div><div class="swatch" style="background: #ef4444" data-color="#ef4444"></div><div class="swatch" style="background: #22c55e" data-color="#22c55e"></div><div class="swatch" style="background: #3b82f6" data-color="#3b82f6"></div><div class="swatch" style="background: #f59e0b" data-color="#f59e0b"></div></div></div>
     <div><div class="section-title">Fill</div><div class="color-swatches" id="fillSwatches"><div class="swatch selected" style="background: transparent; border: 1px dashed #999;" data-color="transparent"></div><div class="swatch" style="background: rgba(239, 68, 68, 0.3)" data-color="rgba(239, 68, 68, 0.3)"></div><div class="swatch" style="background: rgba(34, 197, 94, 0.3)" data-color="rgba(34, 197, 94, 0.3)"></div><div class="swatch" style="background: rgba(59, 130, 246, 0.3)" data-color="rgba(59, 130, 246, 0.3)"></div></div></div>
@@ -208,7 +207,7 @@
     let activeTouches = new Map(), isPanning = false, lastPanPoint = { x: 0, y: 0 }, lastDist = 0;
     
     // Selection State
-    let selectedElement = null, transformAction = null; // 'drag', 'resize'
+    let selectedElement = null, transformAction = null; 
     let dragOffsetX = 0, dragOffsetY = 0;
 
     let focusTarget = { x: 0, y: 0, zoom: 1 }, recCamera = { x: 0, y: 0, zoom: 1 };
@@ -220,7 +219,7 @@
     // MOUSE WHEEL ZOOMING (Desktop)
     canvas.addEventListener('wheel', (e) => {
       e.preventDefault();
-      if (e.ctrlKey || e.metaKey) { // Zoom
+      if (e.ctrlKey || e.metaKey) { 
         const zoomSensitivity = 0.0015;
         const delta = -e.deltaY * zoomSensitivity;
         const newZoom = Math.min(Math.max(0.1, canvasZoom * (1 + delta)), 5);
@@ -228,7 +227,7 @@
         scrollX = e.clientX - (e.clientX - scrollX) * (newZoom / canvasZoom);
         scrollY = e.clientY - (e.clientY - scrollY) * (newZoom / canvasZoom);
         canvasZoom = newZoom;
-      } else { // Pan
+      } else { 
         scrollX -= e.deltaX; scrollY -= e.deltaY;
       }
       container.style.backgroundSize = `${32 * canvasZoom}px ${32 * canvasZoom}px`;
@@ -284,7 +283,7 @@
           const ix = (-scrollX + canvas.width/2)/canvasZoom - iw/2, iy = (-scrollY + canvas.height/2)/canvasZoom - ih/2;
           const newImg = { type: 'image', imgData: img.src, x: ix, y: iy, w: iw, h: ih };
           elements.push(newImg); selectedElement = newImg;
-          document.querySelector('[data-tool="select"]').click(); // Auto switch to select mode
+          document.querySelector('[data-tool="select"]').click(); 
           needsRedraw = true; recNeedsRedraw = true; e.target.value = ''; 
         };
         img.src = event.target.result;
@@ -332,7 +331,6 @@
       const link = document.createElement('a'); link.download = `full-board-${Date.now()}.png`; link.href = snapCanvas.toDataURL('image/png'); link.click();
     });
 
-    // Helper: Select Bounding Box
     function getElementBounds(el) {
       if (el.type === 'image') return { x: el.x, y: el.y, w: el.w, h: el.h };
       if (el.type === 'text') {
@@ -346,13 +344,12 @@
     canvas.addEventListener('pointerdown', (e) => {
       closePanelsOnMobile(); activeTouches.set(e.pointerId, { x: e.clientX, y: e.clientY });
       
-      // Multi-Touch Pan / Zoom
       if (activeTouches.size === 2 || currentTool === 'pan' || e.button === 1) {
         isDrawing = false; isPanning = true; currentElement = null; canvas.style.cursor = 'grabbing';
         let pts = Array.from(activeTouches.values());
         if(pts.length === 2) {
-            lastPanPoint = { x: (pts[0].x + pts[1].x)/2, y: (pts[0].y + pts[1].y)/2 };
-            lastDist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+          lastPanPoint = { x: (pts[0].x + pts[1].x)/2, y: (pts[0].y + pts[1].y)/2 };
+          lastDist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
         } else lastPanPoint = { x: e.clientX, y: e.clientY };
         return;
       }
@@ -366,18 +363,15 @@
           let b = getElementBounds(selectedElement);
           if (b) {
             const handleSize = 12 / canvasZoom;
-            // Check Resize Handle (Bottom Right)
             if (worldX >= b.x + b.w - handleSize && worldX <= b.x + b.w + handleSize &&
                 worldY >= b.y + b.h - handleSize && worldY <= b.y + b.h + handleSize) {
                 transformAction = 'resize'; return;
             }
-            // Check Drag Body
             if (worldX >= b.x && worldX <= b.x + b.w && worldY >= b.y && worldY <= b.y + b.h) {
                 transformAction = 'drag'; dragOffsetX = worldX - selectedElement.x; dragOffsetY = worldY - selectedElement.y; return;
             }
           }
         }
-        // Select new element (Images & Text prioritize)
         selectedElement = null;
         for (let i = elements.length - 1; i >= 0; i--) {
           let el = elements[i]; let b = getElementBounds(el);
@@ -413,13 +407,13 @@
         let currentMid = pts.length >= 2 ? { x: (pts[0].x + pts[1].x)/2, y: (pts[0].y + pts[1].y)/2 } : { x: e.clientX, y: e.clientY };
         
         if (pts.length === 2 && lastDist > 0) {
-            let currentDist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
-            let zoomDelta = currentDist / lastDist;
-            let newZoom = Math.min(Math.max(0.1, canvasZoom * zoomDelta), 5);
-            scrollX = currentMid.x - (currentMid.x - scrollX) * (newZoom / canvasZoom);
-            scrollY = currentMid.y - (currentMid.y - scrollY) * (newZoom / canvasZoom);
-            canvasZoom = newZoom; lastDist = currentDist;
-            container.style.backgroundSize = `${32 * canvasZoom}px ${32 * canvasZoom}px`;
+          let currentDist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+          let zoomDelta = currentDist / lastDist;
+          let newZoom = Math.min(Math.max(0.1, canvasZoom * zoomDelta), 5);
+          scrollX = currentMid.x - (currentMid.x - scrollX) * (newZoom / canvasZoom);
+          scrollY = currentMid.y - (currentMid.y - scrollY) * (newZoom / canvasZoom);
+          canvasZoom = newZoom; lastDist = currentDist;
+          container.style.backgroundSize = `${32 * canvasZoom}px ${32 * canvasZoom}px`;
         }
         scrollX += (currentMid.x - lastPanPoint.x); scrollY += (currentMid.y - lastPanPoint.y);
         lastPanPoint = currentMid; container.style.backgroundPosition = `${scrollX}px ${scrollY}px`; 
@@ -431,15 +425,15 @@
 
       if (currentTool === 'select' && selectedElement && transformAction) {
         if (transformAction === 'drag') {
-            selectedElement.x = worldX - dragOffsetX; selectedElement.y = worldY - dragOffsetY;
+          selectedElement.x = worldX - dragOffsetX; selectedElement.y = worldY - dragOffsetY;
         } else if (transformAction === 'resize') {
-            if (selectedElement.type === 'image') {
-                const aspect = selectedElement.w / selectedElement.h;
-                selectedElement.w = Math.max(20, worldX - selectedElement.x);
-                selectedElement.h = selectedElement.w / aspect;
-            } else if (selectedElement.type === 'text') {
-                selectedElement.fontSize = Math.max(12, worldY - selectedElement.y);
-            }
+          if (selectedElement.type === 'image') {
+            const aspect = selectedElement.w / selectedElement.h;
+            selectedElement.w = Math.max(20, worldX - selectedElement.x);
+            selectedElement.h = selectedElement.w / aspect;
+          } else if (selectedElement.type === 'text') {
+            selectedElement.fontSize = Math.max(12, worldY - selectedElement.y);
+          }
         }
         needsRedraw = true; recNeedsRedraw = true; return;
       }
@@ -478,7 +472,7 @@
       }
     }
 
-    function updateFocusTarget(wx, wy) { focusTarget.x = wx; focusTarget.y = wy; focusTarget.zoom = 1.6; }
+    function updateFocusTarget(wx, wy) { focusTarget.x = wx; focusTarget.y = wy; focusTarget.zoom = canvasZoom * 1.25; }
 
     function eraseAt(x, y) {
       const threshold = 35; const prevLen = elements.length;
@@ -502,8 +496,7 @@
       return Math.sqrt((px - xx)**2 + (py - yy)**2) < threshold;
     }
 
-    // Render Engine
-    let imageCache = {}; // Cache image objects to avoid flickering
+    let imageCache = {};
     function renderStandardElement(roughContext, ctx, el) {
       if (el.type === 'image') { 
         if (!imageCache[el.imgData]) { let i = new Image(); i.src = el.imgData; imageCache[el.imgData] = i; }
@@ -548,7 +541,6 @@
       elements.filter(el => el.type !== 'image' && el.type !== 'highlighter').forEach(el => renderStandardElement(roughInst, ctx, el));
       if (currentElement) renderStandardElement(roughInst, ctx, currentElement);
       
-      // Draw Selection Box
       if (selectedElement) {
         let b = getElementBounds(selectedElement);
         if (b) {
@@ -561,7 +553,6 @@
       ctx.restore();
     }
 
-    // Recording Setup (Maintains performance optimizations from V8)
     const btnToggleRecord = document.getElementById('btnToggleRecord'), statusDot = document.getElementById('statusDot'), statusText = document.getElementById('statusText');
     function notifyDrawingStarted() { if (isRecording && document.getElementById('chkCutIdle').checked) { clearTimeout(idleTimer); if (mediaRecorder && mediaRecorder.state === 'paused') { mediaRecorder.resume(); statusDot.className = 'status-dot recording'; statusText.innerText = 'Recording...'; } } }
     function notifyDrawingEnded() { if (isRecording && document.getElementById('chkCutIdle').checked) { idleTimer = setTimeout(() => { if (mediaRecorder && mediaRecorder.state === 'recording') { mediaRecorder.pause(); statusDot.className = 'status-dot paused'; statusText.innerText = 'Paused (Idle)'; } }, 800); } }
@@ -570,7 +561,7 @@
 
     async function startRecording() {
       closePanelsOnMobile();
-      selectedElement = null; redrawMainCanvas(); // Clear selection box before recording
+      selectedElement = null; redrawMainCanvas(); 
       const preset = document.getElementById('presetSelect').value;
       const includeAudio = document.getElementById('chkAudio').checked;
       
@@ -579,7 +570,9 @@
       if (isMobileDevice) { const maxDim = 1280; if (width > maxDim || height > maxDim) { const ratio = Math.min(maxDim/width, maxDim/height); width = Math.floor(width * ratio); height = Math.floor(height * ratio); } }
       recCanvas.width = width; recCanvas.height = height;
       
-      // Init recording camera based on current viewport center and zoom
+      // Calculate exactly how to scale the viewport to the video frame perfectly
+      window.videoViewportScale = Math.min(recCanvas.width / canvas.width, recCanvas.height / canvas.height);
+
       recCamera = { x: (canvas.width/2 - scrollX)/canvasZoom, y: (canvas.height/2 - scrollY)/canvasZoom, zoom: canvasZoom };
       focusTarget = { ...recCamera };
 
@@ -605,6 +598,10 @@
     function renderVideoFrame() {
       if (!isRecording) return;
       renderAnimFrame = requestAnimationFrame(renderVideoFrame);
+      
+      // Dynamically recalculate in case the user rotates their phone mid-recording
+      window.videoViewportScale = Math.min(recCanvas.width / canvas.width, recCanvas.height / canvas.height);
+      
       let isCamMoving = false;
       
       if (document.getElementById('chkAutoZoom').checked) {
@@ -615,13 +612,18 @@
       } else {
         const targetX = (canvas.width/2 - scrollX)/canvasZoom, targetY = (canvas.height/2 - scrollY)/canvasZoom;
         if (Math.abs(recCamera.x - targetX) > 1 || Math.abs(recCamera.y - targetY) > 1 || Math.abs(recCamera.zoom - canvasZoom) > 0.01) { 
-            recCamera.x = targetX; recCamera.y = targetY; recCamera.zoom = canvasZoom; isCamMoving = true; 
+          recCamera.x = targetX; recCamera.y = targetY; recCamera.zoom = canvasZoom; isCamMoving = true; 
         }
       }
 
       if (isCamMoving || isDrawing || recNeedsRedraw) {
         recCtx.save(); recCtx.fillStyle = bgColor; recCtx.fillRect(0, 0, recCanvas.width, recCanvas.height);
-        recCtx.translate(recCanvas.width / 2, recCanvas.height / 2); recCtx.scale(recCamera.zoom, recCamera.zoom); recCtx.translate(-recCamera.x, -recCamera.y);
+        recCtx.translate(recCanvas.width / 2, recCanvas.height / 2); 
+        
+        // This is the magic scaling calculation that stops your screen from shrinking in the video!
+        recCtx.scale(recCamera.zoom * window.videoViewportScale, recCamera.zoom * window.videoViewportScale); 
+        
+        recCtx.translate(-recCamera.x, -recCamera.y);
         elements.filter(el => el.type === 'image' || el.type === 'highlighter').forEach(el => renderStandardElement(roughRecInst, recCtx, el));
         elements.filter(el => el.type !== 'image' && el.type !== 'highlighter').forEach(el => renderStandardElement(roughRecInst, recCtx, el));
         if (currentElement) renderStandardElement(roughRecInst, recCtx, currentElement);
