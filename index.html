@@ -545,18 +545,28 @@
       try{
         const root=host.attachShadow({mode:'open'}); const node=parseSvg(code); if(!node) throw new Error('No SVG element after parsing');
         const svg=document.importNode(node,true); root.append(svg); const vb=svg.viewBox.baseVal;
-        const k=480/Math.max(vb.width,vb.height), w=Math.round(vb.width*k)||480, h=Math.round(vb.height*k)||480;
+        const k=Math.min(1280,Math.max(720,Math.max(vb.width,vb.height)))/Math.max(vb.width,vb.height); let w=Math.round(vb.width*k)||720, h=Math.round(vb.height*k)||720;
         svg.setAttribute('width',w); svg.setAttribute('height',h); svg.style.cssText+=`;width:${w}px;height:${h}px`;
         await new Promise(r=>setTimeout(r,50));
+        const moved=new Set(svg.getAnimations({subtree:true}).filter(a=>a.effect.getKeyframes().some(f=>'transform' in f)).map(a=>a.effect.target));
+        moved.forEach(el=>{ if(el===svg||!el.hasAttribute('transform')) return; const g=document.createElementNS('http://www.w3.org/2000/svg','g'); g.setAttribute('transform',el.getAttribute('transform')); el.removeAttribute('transform'); el.replaceWith(g); g.append(el); });
+        await new Promise(r=>setTimeout(r,50));
         const css=svg.getAnimations({subtree:true}), smil=[...svg.querySelectorAll('animate,animateTransform,animateMotion,set')];
-        const durs=css.map(a=>{const t=a.effect.getTiming(); return (+t.duration||0)/1000*(/alternate/.test(t.direction)?2:1);}).concat(smil.map(a=>{try{return a.getSimpleDuration();}catch(e){return 0;}})).filter(d=>d>0);
-        const gcd=(a,b)=>b?gcd(b,a%b):a; let loop=durs.map(d=>Math.round(d*100)).reduce((a,b)=>a*b/gcd(a,b),1)/100;
-        if(!durs.length) loop=0; else if(loop>10) loop=Math.min(10,Math.max(...durs));
-        const n=loop?Math.max(2,Math.min(Math.round(loop*30),Math.floor(6e7/(w*h)))):1; entry.fps=loop?n/loop:1;
+        let intro=0; const loops=[];
+        css.forEach(a=>{ const t=a.effect.getTiming(), d=(+t.duration||0)/1000; if(t.iterations===Infinity){ loops.push(d*(/alternate/.test(t.direction)?2:1)); intro=Math.max(intro,t.delay/1000); } else intro=Math.max(intro,t.delay/1000+d*t.iterations); });
+        smil.forEach(a=>{ let d=0; try{d=a.getSimpleDuration();}catch(e){} if(!d) return; if([a.getAttribute('repeatCount'),a.getAttribute('repeatDur')].includes('indefinite')) loops.push(d); else intro=Math.max(intro,d*(+a.getAttribute('repeatCount')||1)); });
+        const gcd=(a,b)=>b?gcd(b,a%b):a; let period=loops.filter(d=>d>0).map(d=>Math.round(d*100)).reduce((a,b)=>a*b/gcd(a,b),1)/100;
+        if(!loops.length) period=0; else if(period>10) period=Math.min(10,Math.max(...loops));
+        intro=Math.min(intro,10); const total=intro+period;
+        /* memory budget: lower the size first (not below 800px), then the frame rate */
+        const shrink=Math.min(1,Math.max(800/Math.max(w,h),Math.sqrt(1.2e8/(w*h*(total*24||1))))); w=Math.round(w*shrink); h=Math.round(h*shrink);
+        svg.setAttribute('width',w); svg.setAttribute('height',h); svg.style.width=w+'px'; svg.style.height=h+'px';
+        const fps=total?Math.min(24,Math.floor(1.2e8/(w*h))/total):1, n=Math.floor(total*fps)+(period?0:1);
+        Object.assign(entry,{fps,intro,period});
         css.forEach(a=>a.pause()); svg.pauseAnimations();
         const all=[svg,...svg.querySelectorAll('*')], frames=[];
         for(let f=0;f<n;f++){
-          const t=loop*f/n; svg.setCurrentTime(t); css.forEach(a=>a.currentTime=t*1000);
+          const t=period?f/fps:Math.min(intro,f/fps); svg.setCurrentTime(t); css.forEach(a=>a.currentTime=t*1000);
           const copy=svg.cloneNode(true), cl=[copy,...copy.querySelectorAll('*')];
           all.forEach((el,i)=>{ if(i===0||el.tagName==='style') return; const cs=getComputedStyle(el); PROPS.forEach(p=>{const v=cs.getPropertyValue(p); if(v&&v!=='auto'&&!(p==='transform'&&v==='none')) cl[i].style.setProperty(p,v);}); });
           smil.forEach(a=>{ const el=a.targetElement, i=all.indexOf(el); if(i<1) return;
@@ -564,23 +574,26 @@
             const name=a.getAttribute('attributeName'), v=name==='points'?el.animatedPoints:el[name]&&el[name].animVal; if(v==null) return;
             cl[i].setAttribute(name,name==='points'?Array.from({length:v.numberOfItems},(_,j)=>v.getItem(j).x+','+v.getItem(j).y).join(' '):v.value??(typeof v==='string'?v:el.getAttribute(name))); });
           copy.querySelectorAll('style,animate,animateTransform,animateMotion,set').forEach(x=>x.remove());
-          const img=new Image(); img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(new XMLSerializer().serializeToString(copy)); await img.decode();
-          const c=document.createElement('canvas'); c.width=w; c.height=h; c.getContext('2d').drawImage(img,0,0,w,h); frames.push(c);
+          const markup=new XMLSerializer().serializeToString(copy);
+          if(markup===entry.last) frames.push(frames[frames.length-1]); else {
+            const img=new Image(); img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(markup); await img.decode();
+            const c=document.createElement('canvas'); c.width=w; c.height=h; c.getContext('2d').drawImage(img,0,0,w,h); frames.push(c); entry.last=markup; }
           if(f%5===0){ toast(`Preparing SVG ${Math.round(f/n*100)}%`); await new Promise(r=>setTimeout(r)); }
         }
-        entry.frames=frames; toast('');
+        entry.frames=frames; entry.start=performance.now(); toast('');
       }catch(e){ console.error(e); toast('This SVG could not be rendered. Check the code.'); setTimeout(()=>toast(''),4000); }
       host.remove(); dirty(); return entry;
     }
     function drawSvg(c,el){ const e=svgCache.get(el.code)||(buildSvg(el.code),svgCache.get(el.code)); const f=e.frames;
-      if(f.length) c.drawImage(f[Math.floor(performance.now()/1000*e.fps)%f.length],el.x,el.y,el.w,el.h); }
-    const animating=()=>elements.some(el=>el.type==='svg'&&(svgCache.get(el.code)?.frames.length||0)>1);
+      if(!f.length) return; let i=Math.floor((performance.now()-e.start)/1000*e.fps); const first=Math.floor(e.intro*e.fps);
+      if(i>=f.length) i=e.period&&f.length>first?first+(i-first)%(f.length-first):f.length-1; c.drawImage(f[i],el.x,el.y,el.w,el.h); }
+    const animating=()=>elements.some(el=>{ const e=el.type==='svg'&&svgCache.get(el.code); return !!e&&e.frames.length>1&&(e.period>0||performance.now()-e.start<(e.intro+.5)*1000); });
 
     const $=id=>document.getElementById(id);
     $('btnSvg').onclick=()=>{ $('svgModal').style.display='flex'; $('svgCode').focus(); };
     $('svgCancel').onclick=()=>$('svgModal').style.display='none';
     $('svgAdd').onclick=async()=>{ const code=cleanSvg($('svgCode').value); if(!code){ toast('No <svg> found in that code.'); setTimeout(()=>toast(''),3000); return; }
-      $('svgModal').style.display='none'; const e=await buildSvg(code); if(!e.frames.length) return; const c=e.frames[0], k=(isMobileDevice?240:360)/Math.max(c.width,c.height), w=c.width*k, h=c.height*k;
+      $('svgModal').style.display='none'; const e=await buildSvg(code); if(!e.frames.length) return; const c=e.frames[0], k=Math.min(canvas.width*.75/c.width,canvas.height*.65/c.height)/canvasZoom, w=c.width*k, h=c.height*k;
       saveHistory(); const el={type:'svg',code,w,h,x:(canvas.width/2-scrollX)/canvasZoom-w/2,y:(canvas.height/2-scrollY)/canvasZoom-h/2}; elements.push(el); $('svgCode').value='';
       document.querySelector('[data-tool="select"]').click(); selectedElement=el; dirty(); };
 
@@ -645,7 +658,7 @@
       window.videoViewportScale = Math.min(recCanvas.width / canvas.width, recCanvas.height / canvas.height);
 
       recCamera = { x: (canvas.width/2 - scrollX)/canvasZoom, y: (canvas.height/2 - scrollY)/canvasZoom, zoom: canvasZoom };
-      focusTarget = { ...recCamera }; shot=null; lastActivity=0; vel.x=vel.y=vel.z=0; lastFrame=performance.now();
+      focusTarget = { ...recCamera }; svgCache.forEach(e=>e.start=performance.now()); shot=null; lastActivity=0; vel.x=vel.y=vel.z=0; lastFrame=performance.now();
 
       const fps = isMobileDevice ? 30 : 60;
       const canvasStream = recCanvas.captureStream(fps); 
