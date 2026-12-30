@@ -122,6 +122,7 @@
     #inspector{max-height:calc(100vh - 100px)}
     @media (min-width:769px){#toolbar{white-space:nowrap}#rec-studio{top:76px}}
   </style>
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@400;700&family=Patrick+Hand&family=Poppins:ital,wght@0,400;0,700;1,400;1,700&family=Playfair+Display:ital,wght@0,400;0,700;1,400;1,700&family=Roboto+Mono:wght@400;700&family=Noto+Sans+Gurmukhi:wght@400;700&display=swap" rel="stylesheet">
 </head>
 <body>
 
@@ -162,6 +163,10 @@
     <div><div class="section-title">Theme</div><div class="color-swatches" id="bgSwatches"><div class="swatch selected" style="background: #121214" data-color="#121214"></div><div class="swatch" style="background: #ffffff" data-color="#ffffff"></div><div class="swatch" style="background: #fef08a" data-color="#fef08a"></div><input type="color" id="customBgColor" title="Custom" value="#121214"></div></div>
     <div><div class="section-title">Stroke</div><div class="color-swatches" id="strokeSwatches"><div class="swatch selected" style="background: #ffffff" data-color="#ffffff"></div><div class="swatch" style="background: #000000" data-color="#000000"></div><div class="swatch" style="background: #ef4444" data-color="#ef4444"></div><div class="swatch" style="background: #22c55e" data-color="#22c55e"></div><div class="swatch" style="background: #3b82f6" data-color="#3b82f6"></div><div class="swatch" style="background: #f59e0b" data-color="#f59e0b"></div></div></div>
     <div><div class="section-title">Fill</div><div class="color-swatches" id="fillSwatches"><div class="swatch selected" style="background: transparent; border: 1px dashed #999;" data-color="transparent"></div><div class="swatch" style="background: rgba(239, 68, 68, 0.3)" data-color="rgba(239, 68, 68, 0.3)"></div><div class="swatch" style="background: rgba(34, 197, 94, 0.3)" data-color="rgba(34, 197, 94, 0.3)"></div><div class="swatch" style="background: rgba(59, 130, 246, 0.3)" data-color="rgba(59, 130, 246, 0.3)"></div></div></div>
+    <div id="textPanel"><div class="section-title">Text</div>
+      <select id="txtFont" class="preset-select"><option value="Caveat">Handwritten</option><option value="Patrick Hand">Marker</option><option value="Poppins">Modern</option><option value="Playfair Display">Elegant serif</option><option value="Roboto Mono">Code</option><option value="Noto Sans Gurmukhi">Gurmukhi</option></select>
+      <div style="display:flex;gap:6px;margin-top:8px;align-items:center"><input type="color" id="txtColor" value="#1e1e1e" title="Text color"><button id="txtBold" class="tool-btn active" title="Bold"><b>B</b></button><button id="txtItalic" class="tool-btn" title="Italic"><i>I</i></button><select id="txtAlign" class="preset-select"><option value="left">Left</option><option value="center">Center</option><option value="right">Right</option></select></div>
+      <input type="range" id="txtSize" min="12" max="160" value="36" title="Text size" style="width:100%;margin-top:8px"></div>
     <div><div class="section-title">Eraser</div><div class="btn-group" id="eraserGroup"><div class="btn-group-option active" data-val="part">Part of stroke</div><div class="btn-group-option" data-val="object">Whole item</div></div><input type="range" id="eraserSize" min="4" max="40" value="10" style="width:100%;margin-top:8px" title="Eraser size"></div>
     <div><div class="section-title">Style</div><div class="btn-group" id="widthGroup" style="margin-bottom: 8px;"><div class="btn-group-option active" data-val="2">Thin</div><div class="btn-group-option" data-val="4">Med</div><div class="btn-group-option" data-val="8">Thick</div></div><div class="btn-group" id="styleGroup"><div class="btn-group-option active" data-val="rough">Rough</div><div class="btn-group-option" data-val="clean">Clean</div></div></div>
   </div>
@@ -182,7 +187,7 @@
   <div id="svgModal"><div class="modal-content"><h3>Paste SVG code</h3><textarea id="svgCode" placeholder="<svg ...>, HTML, JSX or a data:image/svg+xml link"></textarea><div style="display:flex;gap:12px;justify-content:flex-end"><button id="svgCancel" class="action-btn btn-stop" style="width:auto">Cancel</button><button id="svgAdd" class="action-btn btn-record" style="width:auto">Add to board</button></div></div></div>
 
   <div id="video-modal">
-    <div class="modal-content"><h3 style="font-size: 18px; font-weight: 600;">Recording Complete</h3><video id="videoPreview" controls></video><div style="display: flex; gap: 12px; justify-content: flex-end; flex-wrap: wrap;"><button id="btnCloseModal" class="action-btn btn-stop" style="width: auto; padding: 8px 16px;">Close</button><a id="btnDownloadVideo" class="action-btn btn-record" style="width: auto; padding: 8px 16px; text-decoration: none;"><i data-lucide="download"></i> Save Video</a></div></div>
+    <div class="modal-content"><h3 style="font-size: 18px; font-weight: 600;">Recording Complete</h3><video id="videoPreview" controls></video><div style="display: flex; gap: 12px; justify-content: flex-end; flex-wrap: wrap;"><button id="btnWhatsApp" class="action-btn btn-record" style="width:auto">Download for WhatsApp</button><button id="btnCloseModal" class="action-btn btn-stop" style="width: auto; padding: 8px 16px;">Close</button><a id="btnDownloadVideo" class="action-btn btn-record" style="width: auto; padding: 8px 16px; text-decoration: none;"><i data-lucide="download"></i> Save Video</a></div></div>
   </div>
 
   <input type="file" id="fileInput" accept="image/*" style="display: none;">
@@ -342,7 +347,7 @@
     const isLine=el=>el.type==='pen'||el.type==='highlighter';
     function getElementBounds(el){
       if(el.type==='image'||el.type==='svg') return {x:el.x,y:el.y,w:el.w,h:el.h};
-      if(el.type==='text'){ ctx.save(); ctx.font=`${F(el)}px "Caveat"`; const w=Math.max(10,...lines(el).map(l=>ctx.measureText(l).width)); ctx.restore(); return {x:el.x,y:el.y,w,h:lines(el).length*F(el)*1.2}; }
+      if(el.type==='text'){ ctx.save(); ctx.font=fontOf(el); const w=Math.max(10,...lines(el).map(l=>ctx.measureText(l).width)); ctx.restore(); return {x:el.x,y:el.y,w,h:lines(el).length*F(el)*1.2}; }
       const xs=el.points?el.points.map(p=>p.x):[el.x1,el.x2], ys=el.points?el.points.map(p=>p.y):[el.y1,el.y2];
       const x=Math.min(...xs), y=Math.min(...ys); return {x,y,w:Math.max(...xs)-x,h:Math.max(...ys)-y};
     }
@@ -369,9 +374,9 @@
     /* Multiline text editor: draws live on the canvas, so recordings show typing */
     const editor=document.getElementById('textEditor'); let editing=null;
     function placeEditor(){ const el=editing,b=getElementBounds(el),z=canvasZoom;
-      Object.assign(editor.style,{display:'block',left:el.x*z+scrollX+'px',top:el.y*z+scrollY+'px',width:b.w*z+F(el)*z+'px',height:b.h*z+'px',font:`600 ${F(el)*z}px/1.2 Caveat`,caretColor:el.stroke}); }
+      Object.assign(editor.style,{display:'block',left:el.x*z+scrollX+'px',top:el.y*z+scrollY+'px',width:b.w*z+((el.align||'left')==='left'?F(el)*z:2)+'px',height:b.h*z+'px',font:fontOf(el,F(el)*z),lineHeight:'1.2',textAlign:el.align||'left',caretColor:el.stroke}); }
     function openText(el){ saveHistory(); if(!elements.includes(el)) elements.push(el); editing=el; editor.value=el.text; placeEditor(); notifyDrawingStarted(); setTimeout(()=>editor.focus(),0); dirty(); }
-    function closeText(){ if(!editing) return; if(!editing.text.trim()) elements=elements.filter(e=>e!==editing); editing=null; editor.style.display='none'; notifyDrawingEnded(); dirty(); }
+    function closeText(){ if(!editing) return; if(!editing.text.trim()) elements=elements.filter(e=>e!==editing); if(elements.includes(editing)) selectedElement=editing; editing=null; editor.style.display='none'; setTimeout(syncTextPanel); notifyDrawingEnded(); dirty(); }
     editor.addEventListener('input',()=>{ editing.text=editor.value; placeEditor(); updateFocusTarget(editing.x,editing.y); dirty(); });
     editor.addEventListener('blur',closeText);
     editor.addEventListener('keydown',e=>{ if(e.key==='Escape'||(e.key==='Enter'&&(e.ctrlKey||e.metaKey))) editor.blur(); });
@@ -409,7 +414,7 @@
       }
       selectedElement=null; updateFocusTarget(x,y);
       if(currentTool==='text'){ e.preventDefault(); activeTouches.delete(e.pointerId);
-        let t=topAt(x,y,4); if(!t||t.type!=='text') t={type:'text',x,y,text:'',stroke:strokeColor,fontSize:36}; openText(t); return; }
+        let t=topAt(x,y,4); if(!t||t.type!=='text') t={type:'text',x,y,text:'',stroke:strokeColor,...textStyle}; openText(t); return; }
       isDrawing=true; saveHistory(); notifyDrawingStarted();
       if(currentTool==='eraser'){ latched=false; eraseAt(x,y); return; }
       const base={type:currentTool,stroke:strokeColor,width:strokeWidth,style:roughStyle,seed:1+Math.floor(Math.random()*1e9)};
@@ -487,7 +492,7 @@
       if(el.type==='image'){ let i=imageCache[el.imgData]; if(!i){ i=imageCache[el.imgData]=new Image(); i.onload=dirty; i.src=el.imgData; } if(i.complete) c.drawImage(i,el.x,el.y,el.w,el.h); return; }
       if(el.type==='svg'){ drawSvg(c,el); return; }
       c.save(); c.lineCap=c.lineJoin='round'; c.strokeStyle=c.fillStyle=el.stroke;
-      if(el.type==='text'){ c.textBaseline='top'; c.font=`600 ${F(el)}px "Caveat", cursive`; lines(el).forEach((l,i)=>c.fillText(l,el.x,el.y+i*F(el)*1.2)); }
+      if(el.type==='text'){ c.textBaseline='top'; c.font=fontOf(el); const w=getElementBounds(el).w, k={center:.5,right:1}[el.align]||0; lines(el).forEach((l,i)=>c.fillText(l,el.x+(w-c.measureText(l).width)*k,el.y+i*F(el)*1.2)); }
       else if(el.type==='highlighter'||(el.type==='pen'&&(el.style==='clean'||isActive))){
         const p=el.points; c.lineWidth=el.type==='pen'?el.width:el.width*4; if(el.type==='highlighter') c.globalAlpha=.4;
         c.beginPath(); c.moveTo(p[0].x,p[0].y); for(let i=1;i<p.length-1;i++) c.quadraticCurveTo(p[i].x,p[i].y,(p[i].x+p[i+1].x)/2,(p[i].y+p[i+1].y)/2); c.lineTo(p[p.length-1].x,p[p.length-1].y); c.stroke();
@@ -726,6 +731,47 @@
 
     document.getElementById('btnCloseModal').addEventListener('click', () => { document.getElementById('video-modal').style.display = 'none'; document.getElementById('videoPreview').pause(); });
     resizeCanvas(); updateBgColor('#121214'); selectStrokeSwatch('#ffffff');
-  </script>
+  
+    /* Re-encode to a standard MP4 (H.264 + AAC, 30 fps) that chat apps accept */
+    const CDN='https://cdn.jsdelivr.net/npm/', VER='1.59.1';
+    const addScript=async url=>{ const r=await fetch(url); if(!r.ok) throw new Error('Could not load the converter'); const t=document.createElement('script'); t.textContent=await r.text(); document.head.append(t); };
+    document.getElementById('btnWhatsApp').onclick=async e=>{
+      const btn=e.currentTarget, label=btn.textContent; btn.disabled=true; btn.textContent='Loading converter…';
+      try{
+        if(!window.Mediabunny) await addScript(`${CDN}mediabunny@${VER}/dist/bundles/mediabunny.min.cjs`);
+        const M=window.Mediabunny;
+        if(!await M.canEncodeVideo('avc')) throw new Error('This browser cannot make H.264 video. Use Chrome or Edge.');
+        if(!await M.canEncodeAudio('aac')){ if(!window.MediabunnyAacEncoder) await addScript(`${CDN}@mediabunny/aac-encoder@${VER}/dist/bundles/mediabunny-aac-encoder.min.js`); window.MediabunnyAacEncoder.registerAacEncoder(); }
+        const blob=await (await fetch(document.getElementById('videoPreview').src)).blob();
+        const input=new M.Input({source:new M.BlobSource(blob),formats:M.ALL_FORMATS});
+        const output=new M.Output({format:new M.Mp4OutputFormat({fastStart:'in-memory'}),target:new M.BufferTarget()});
+        const job=await M.Conversion.init({input,output,video:{codec:'avc',frameRate:30,forceTranscode:true},audio:{codec:'aac',forceTranscode:true}});
+        if(!job.isValid||job.discardedTracks.length) throw new Error('This recording could not be converted');
+        job.onProgress=p=>btn.textContent=`Converting ${Math.round(p*100)}%`;
+        await job.execute();
+        const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([output.target.buffer],{type:'video/mp4'})); a.download=`whatsapp-${Date.now()}.mp4`; a.click();
+      }catch(err){ console.error(err); alert(err.message); }
+      btn.disabled=false; btn.textContent=label;
+    };
+
+    /* Text styling: applies to the selected text, and becomes the default for new text */
+    var textStyle={fontSize:36,font:'Caveat',bold:true,italic:false,align:'left'};
+    function fontOf(el,size){ return `${el.italic?'italic ':''}${el.bold===false?400:700} ${size||el.fontSize||36}px "${el.font||'Caveat'}", "Noto Sans Gurmukhi", sans-serif`; }
+    const pickedText=()=>selectedElement&&selectedElement.type==='text'&&elements.includes(selectedElement)?selectedElement:null;
+    function styleText(key,value){
+      const el=pickedText(); if(key!=='stroke') textStyle[key]=value;
+      if(el){ saveHistory(); el[key]=value; document.fonts.load(fontOf(el),el.text).then(dirty); dirty(); }
+      syncTextPanel();
+    }
+    function syncTextPanel(){
+      const t=pickedText()||textStyle, g=id=>document.getElementById(id);
+      g('txtFont').value=t.font||'Caveat'; g('txtSize').value=t.fontSize||36; g('txtAlign').value=t.align||'left'; g('txtColor').value=t.stroke||strokeColor;
+      g('txtBold').classList.toggle('active',t.bold!==false); g('txtItalic').classList.toggle('active',!!t.italic);
+    }
+    [['txtFont','font'],['txtAlign','align'],['txtSize','fontSize'],['txtColor','stroke']].forEach(([id,key])=>document.getElementById(id).onchange=e=>{ const v=key==='fontSize'?+e.target.value:e.target.value; if(key==='stroke') strokeColor=v; styleText(key,v); });
+    ['bold','italic'].forEach(key=>document.getElementById('txt'+key[0].toUpperCase()+key.slice(1)).onclick=()=>styleText(key,!((pickedText()||textStyle)[key]??key==='bold')));
+    window.addEventListener('pointerup',()=>setTimeout(syncTextPanel));
+    document.fonts.ready.then(dirty); document.fonts.addEventListener('loadingdone',dirty);
+</script>
 </body>
 </html>
